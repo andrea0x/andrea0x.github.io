@@ -4,6 +4,7 @@ import { S, SELF, IOS, DEVICES, SCREENS, ACCENTS } from './durum.js';
 import { SCENES, sketch } from './sahne.js';
 import { sites, info, keep, inspect, drop } from './arama.js';
 import { slug } from './motor.js';
+import { COLORS } from './renk.js';
 import { aim, restart, paint } from './uygulama.js';
 
 // ── "Ne için arayalım?" ──
@@ -53,6 +54,12 @@ export function welcome(first = false) {
 // ── Siteler ──
 
 const host = (s) => new URL(s.url).host.replace(/^www\./, '').replace(/^xn--.*/, 'duvarkağıtları.com');
+
+export function chooseColor() {
+  const pick = (c) => { S.color = c; back(); restart(); };
+  dialog('Hangi renk?', h('div.ic', null, h('div.palet', null, Object.entries(COLORS).map(([c, [name, tint]]) => h('button', { '--nokta': tint, 'aria-pressed': S.color === c, onclick: () => pick(S.color === c ? '' : c) }, h('i.nokta'), name))),
+    h('button.dugme.saydam.renksiz', { onclick: () => pick('') }, 'Bütün renkler')));
+}
 
 export function chooseSite() {
   const list = h('div.ic'), input = h('input', { type: 'search', placeholder: 'Site ara', 'aria-label': 'Site ara', autocomplete: 'off', oninput: () => fill() });

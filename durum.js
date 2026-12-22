@@ -34,7 +34,7 @@ export const S = {
   scene: keep.get('sahne', 'canli'),
   picture: keep.get('resim', null),
   favorites: keep.get('favoriler', []),
-  site: '', feeds: [], focus: null, category: null, tab: 'kesfet', live: null,
+  site: '', color: '', feeds: [], focus: null, category: null, tab: 'kesfet', live: null,
 };
 if (!DEVICES[S.device?.tur]) S.device = null;
 

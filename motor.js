@@ -4,7 +4,8 @@
  * resmin boyutunu ölçen işlevler dışarıdan verilir.
  *
  * Resim: { s: site, n: ad, t: kapak ('' ise f küçültülür), f: dosya, r: orijinal ('' ise f), w, h, p: sayfası,
- *          z: sitenin hazır boyutlarından hangileri var (SIZES listesindeki sıraya göre bitler; adreste {S}) }
+ *          z: sitenin hazır boyutlarından hangileri var (SIZES listesindeki sıraya göre bitler; adreste {S}),
+ *          c: öne çıkan renkleri (renk.js'deki harfler; '-' belli bir rengi yok, '' henüz bakılmadı) }
  */
 
 const list = (s) => s.split(' ').map((x) => x.split('x').map(Number));
@@ -81,6 +82,9 @@ export function join(base, path) {
 
 /** Küçük resmi olmayan sitelerin kapağını, indirirken de resmin tam ekran boyutunu ücretsiz wsrv.nl hazırlar. */
 export const shrink = (url, w = 640) => `https://wsrv.nl/?w=${w}&output=webp&q=75&url=${encodeURIComponent(url)}`;
+
+/** Resmin ortasından tam [w]×[h] kesilmiş hali */
+export const crop = (url, w, h) => `https://wsrv.nl/?w=${w}&h=${h}&fit=cover&output=webp&q=75&url=${encodeURIComponent(url)}`;
 
 /** Site kapağı [cut] oranına kırpıyorsa ve resmin oranı farklıysa kapak resmin kendisinden küçültülür. */
 const cover = (thumb, cut, w, h) => (Math.abs(Math.log(w / h / cut)) <= 0.03 ? thumb : '');
@@ -691,7 +695,7 @@ const ZASTAVKI = {
 const COLUMNS = ['t', 'f', 'r', 'p'];
 /**
  * Bir sitenin resimlerini az yer kaplayacak biçimde yazar: { o: adreslerin ortak başları, l: satırlar }
- * Satır: [ad, kapak, dosya, orijinal, sayfa, en, boy, hazır boyutlar]
+ * Satır: [ad, kapak, dosya, orijinal, sayfa, en, boy, hazır boyutlar, renkler]
  */
 export function pack(walls) {
   const o = COLUMNS.map((k) => {
@@ -702,12 +706,12 @@ export function pack(walls) {
   });
   const short = (x, i) => { const v = x[COLUMNS[i]]; return !v || (i === 3 && v === x.f) ? '' : v.slice(o[i].length); };
   return { o, l: walls.map((x) => {
-    const row = [x.n, short(x, 0), short(x, 1), short(x, 2), short(x, 3), x.w, x.h, x.z ?? 0];
+    const row = [x.n, short(x, 0), short(x, 1), short(x, 2), short(x, 3), x.w, x.h, x.z ?? 0, x.c ?? ''];
     while (!row.at(-1)) row.pop();
     return row;
   }) };
 }
 export function unpack(s, { o, l }) {
   const full = (v, i) => (v ? o[i] + v : '');
-  return l.map(([n = '', t, f, r, p, w = 0, h = 0, z = 0]) => ({ s, n, t: full(t, 0), f: full(f, 1), r: full(r, 2), p: full(p, 3) || full(f, 1), w, h, z }));
+  return l.map(([n = '', t, f, r, p, w = 0, h = 0, z = 0, c = '']) => ({ s, n, t: full(t, 0), f: full(f, 1), r: full(r, 2), p: full(p, 3) || full(f, 1), w, h, z, c }));
 }

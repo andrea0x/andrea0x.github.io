@@ -6,9 +6,12 @@ Telefon, tablet ve bilgisayar için duvar kâğıdı sitesi. Aradığın kelimey
 
 - `index.html`, `stil.css` ve `*.js`: sayfanın kendisi. Derleme yok; dosyalar olduğu gibi yayımlanır.
 - `siteler.json`: sitelerin adı, adresi ve sayfalarının nasıl okunacağı. `motor.js` bu kurallarla resimleri bulur.
-- `tara.mjs`: her gece (`.github/workflows/liste.yml`) sitelerin yeni resimlerini konu konu listeler. Yalnızca adres ve ad kaydeder, resim kopyalamaz. `robots.txt` kurallarına uyar, her siteye saniyede en çok bir istek gönderir.
+- `tara.mjs`: her gece (`.github/workflows/liste.yml`) sitelerin yeni resimlerini konu konu listeler. Yalnızca adres ve ad kaydeder, resim kopyalamaz. `robots.txt` kurallarına uyar, her sitenin sayfasına saniyede en çok bir istek gönderir.
+- `renk.mjs`: listedeki resimlerin küçük kapaklarına bir kez bakıp öne çıkan renklerini yazar (`renk.js`), kapağı saklamaz. Kapağı olmayanları, renge göre ararken tarayıcı ölçer.
+- `ag.mjs`: iki taramanın ortak ağ kuralları.
 - `veri/`: ilk liste. Güncel olanı `veri` dalında durur, sayfa hangisi yeniyse onu okur.
-- `konular.json`: taranan konular (İngilizcesi, Türkçesi). Sırası önemli: yeni konu yalnızca **sona** eklenir.
+- Dik ekranda az sonuç çıkan aramaların sonuna, net yatay resimlerin ortasından kesilenler eklenir.
+- `konular.json`: taranan konular (İngilizcesi, Türkçesi, az resim çıkanlarda ek arama kelimeleri). Sırası önemli: yeni konu yalnızca **sona** eklenir.
 - `sozluk.json`: Türkçe aramaların İngilizcesi. Sözlükte olmayan kelime MyMemory'ye sorulur.
 
 Kapakları küçültmek ve resmi ekrana göre kırpmak için ücretsiz [wsrv.nl](https://wsrv.nl) kullanılır. Favoriler ve ayarlar yalnızca kullanılan tarayıcıda saklanır.
@@ -18,6 +21,7 @@ Kapakları küçültmek ve resmi ekrana göre kırpmak için ücretsiz [wsrv.nl]
 ```sh
 python3 -m http.server 8000        # sonra http://localhost:8000
 node tara.mjs --dakika 5           # listeyi yenilemek için (Node 20+ ve curl gerekir)
+npm i --no-save sharp && node renk.mjs --dakika 5   # renkler için
 ```
 
 ## Haklar

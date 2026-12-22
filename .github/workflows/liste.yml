@@ -1,4 +1,4 @@
-# Her gece duvar kâğıdı sitelerinin yeni resimlerini listeler. Sonuç "veri" dalına yazılır; site oradan okur.
+# Her gece duvar kâğıdı sitelerinin yeni resimlerini listeler. Renkleri de bulunur. Sonuç "veri" dalına yazılır; site oradan okur.
 name: Listeyi yenile
 on:
   schedule:
@@ -35,6 +35,12 @@ jobs:
           fi
       - name: Yeni resimleri listele
         run: node tara.mjs --dakika "$DAKIKA"
+      - name: Yeni resimlerin renklerine bak
+        # Renkler bulunamazsa liste yine de kaydedilir.
+        continue-on-error: true
+        run: |
+          "$RUNNER_TEMP/dene" npm i --silent --no-save --ignore-scripts --prefix "$RUNNER_TEMP/sharp" sharp@0.35.6
+          SHARP="$RUNNER_TEMP/sharp" node renk.mjs --dakika "$DAKIKA"
       - name: Listeyi kaydet
         working-directory: veri
         run: |

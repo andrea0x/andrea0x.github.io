@@ -5,76 +5,23 @@
  * Daha önce bakılmış resimler yeniden sorulmaz; o gün yanıt vermeyen sitenin eski resimleri durur.
  */
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from 'node:fs';
-import { execFile } from 'node:child_process';
 import { reader, Target, keywords, matches, single, slug, pack, unpack, NOISE } from './motor.js';
+import { AGENT, sleep, hosts, polite, Refused, request, rules, allowed } from './ag.mjs';
 
 const arg = (name, value) => { const i = process.argv.indexOf('--' + name); return i < 0 ? value : process.argv[i + 1]; };
 const MINUTES = +arg('dakika', 20), TOPICS = +arg('konu', 1e9), ONLY = arg('site', ''), OUT = arg('veri', 'veri');
-const AGENT = 'WallpaperReader/1.4';
 /** Bir sitenin bir konudaki en çok bu kadar resmi listeye girer. */
 const EACH = 12, FRONT = 16;
+/** Az resim çıkan konuların konular.json'da ek kelimeleri vardır; onlardan daha çok resim alınır. */
+const MORE = 24;
 /** Boş çıkan konu bu kadar gün sorulmaz. */
 const REST = 45;
 
 const read = (f, or) => (existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : or);
 const sites = read('siteler.json'), konular = read('konular.json');
 const today = Math.floor(Date.now() / 864e5), started = Date.now(), deadline = started + MINUTES * 6e4;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ── Sayfa getirme ──
-
-const hosts = new Map();
-/** Aynı sunucuya giden istekleri sıraya koyar, aralarında bekler. */
-function polite(host, gap, job) {
-  const h = hosts.get(host) ?? { last: Promise.resolve(), gap };
-  hosts.set(host, h);
-  const run = h.last.then(async () => { const at = Date.now(); try { return await job(); } finally { await sleep(Math.max(50, h.gap - (Date.now() - at))); } });
-  h.last = run.catch(() => {});
-  return run;
-}
-
-class Refused extends Error {}
-/** Sayfayı curl ile getirir: { code, type, body } */
-const request = (url, follow = true) => new Promise((ok, no) => execFile('curl',
-  ['-sS', '--compressed', '--max-time', '20', '--max-filesize', '12000000', '-A', AGENT, ...(follow ? ['-L'] : []), '-w', '\n%{http_code} %{content_type}', url],
-  { encoding: 'buffer', maxBuffer: 5e7 }, (error, out) => {
-    if (error) return no(new Error(error.killed ? 'zaman aşımı' : 'curl ' + error.code));
-    const at = out.lastIndexOf(10), [code, type = ''] = out.subarray(at + 1).toString().split(/ (.*)/);
-    ok({ code: +code, type, body: out.subarray(0, at) });
-  }));
-
-const robots = new Map();
-function rules(origin) {
-  if (!robots.has(origin)) robots.set(origin, (async () => {
-    let body = '';
-    try { const r = await request(origin + '/robots.txt'); if (r.code === 200) body = r.body.toString(); } catch { /* yoksa serbest */ }
-    if (body.trimStart().startsWith('<')) body = '';
-    const groups = new Map();
-    let agents = [], open = false, delay = 0;
-    for (const raw of body.split('\n')) {
-      const line = raw.split('#')[0].trim(), at = line.indexOf(':');
-      if (at < 0) continue;
-      const key = line.slice(0, at).trim().toLowerCase(), value = line.slice(at + 1).trim();
-      if (key === 'user-agent') {
-        if (!open) agents = [];
-        open = true;
-        agents.push(value.toLowerCase());
-        if (!groups.has(value.toLowerCase())) groups.set(value.toLowerCase(), []);
-      } else if (key === 'allow' || key === 'disallow') {
-        open = false;
-        if (value) for (const a of agents) groups.get(a).push([value, key === 'allow']);
-      } else if (key === 'crawl-delay' && agents.includes('*')) delay = Math.min(+value || 0, 10);
-    }
-    const mine = groups.get(AGENT.split('/')[0].toLowerCase()) ?? groups.get('*') ?? [];
-    return { delay, list: mine.map(([p, ok]) => ({ ok, size: p.length, re: new RegExp('^' + p.replace(/\$$/, '').split('*').map((x) => x.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + (p.endsWith('$') ? '$' : '')) })) };
-  })());
-  return robots.get(origin);
-}
-async function allowed(url) {
-  const u = new URL(url), { list } = await rules(u.origin), path = u.pathname + u.search;
-  const hit = list.filter((r) => r.re.test(path)).sort((a, b) => b.size - a.size || b.ok - a.ok)[0];
-  return !hit || hit.ok;
-}
 
 const closed = new Set(), pages = new Map();
 const GAP = { 'wallhaven.cc': 1600 };
@@ -153,15 +100,17 @@ const SHAPES = {
 const file = (shape, topic) => `${OUT}/${shape}/${slug(topic) || 'one-cikan'}.json`;
 const load = (path) => Object.fromEntries(Object.entries(read(path, {})).map(([s, g]) => [s, unpack(s, g)]));
 
-const memory = new Map();
-const remember = (o, wide) => { memory.set(`${o.s}|${wide}|${o.p}`, o); memory.set(`${o.s}|${wide}|${o.f}`, o); };
+const memory = new Map(), painted = new Map();
+const remember = (o, wide) => { if (o.c) painted.set(o.f, o.c); else if (painted.has(o.f)) o.c = painted.get(o.f); memory.set(`${o.s}|${wide}|${o.p}`, o); memory.set(`${o.s}|${wide}|${o.f}`, o); };
 for (const shape of Object.keys(SHAPES)) {
   mkdirSync(`${OUT}/${shape}`, { recursive: true });
   for (const f of readdirSync(`${OUT}/${shape}`)) for (const all of Object.values(load(`${OUT}/${shape}/${f}`))) for (const o of all) remember(o, shape === 'y');
 }
 /** Site başına, her konunun en son sorulduğu gün; boş çıktıysa eksi. */
 const state = read(`${OUT}/durum.json`, { gun: {} });
-for (const s of Object.keys(state.gun)) if (!sites[s]) delete state.gun[s];
+/** Konunun ek kelimeleri en son hangi hâliyle sorulduysa; değişince konu yeniden sorulur. */
+const extras = (state.ek ??= {});
+for (const x of [state.gun, extras]) for (const s of Object.keys(x)) if (!sites[s]) delete x[s];
 
 const table = readFileSync('diller.txt', 'utf8').split('\n').filter((l) => l.includes('|')).map((l) => l.split('|'));
 const LANGS = ['', 'de', 'es', 'fr', 'pl'];
@@ -179,25 +128,34 @@ const { search, resolve } = reader({ text, measure, known, topics, words, detail
 
 const found = new Map(), report = {};
 async function scan(id) {
-  const days = (state.gun[id] ??= []), stats = (report[id] = { konu: 0, resim: 0, hata: '' });
-  const queue = konular.map((k, i) => [k[0], i]).filter(([, i]) => !(days[i] < 0 && today + days[i] < REST) && days[i] !== today)
+  const days = (state.gun[id] ??= []), asked = (extras[id] ??= {});
+  konular.forEach((k, i) => { if (days[i] && (asked[i] ?? '') !== (k[2] ?? []).join()) days[i] = 0; });
+  const stats = (report[id] = { konu: 0, resim: 0, hata: '' });
+  const queue = konular.map((k, i) => [k[0], i, k[2] ?? []]).filter(([, i]) => !(days[i] < 0 && today + days[i] < REST) && days[i] !== today)
     .sort((a, b) => (Math.abs(days[a[1]] ?? 0) - Math.abs(days[b[1]] ?? 0)) || a[1] - b[1]).slice(0, TOPICS);
   let broken = 0;
-  for (const [topic, i] of queue) {
+  for (const [topic, i, more] of queue) {
     if (Date.now() > deadline || broken >= 3) break;
-    const max = topic ? EACH : FRONT;
+    const max = more.length ? MORE : topic ? EACH : FRONT, all = [topic, ...more], fits = (o) => all.some((q) => matches(o.n, q));
     let count = 0;
     try {
       for (const [shape, target] of Object.entries(SHAPES)) {
         let page = 1, walls = [];
+        const seen = new Set(), add = (r) => { for (const o of r.walls) if (!seen.has(o.f || o.p)) { seen.add(o.f || o.p); walls.push(o); } };
         // Ön sayfada yeterince resim çıkana kadar birkaç sayfa
         for (let k = 0; page && walls.length < max && k < (topic ? 1 : 3); k++) {
           const r = await search(id, sites[id].kural, topic, page, target);
-          walls.push(...r.walls);
+          add(r);
           page = r.next;
         }
+        // Ek kelimeler, konuya uyan yeterince resim çıkana kadar
+        for (const q of more) {
+          if (walls.filter(fits).length >= max) break;
+          const r = await search(id, sites[id].kural, q, 1, target);
+          add({ walls: r.walls.filter((o) => fits(o) || !keywords(o.n).length) });
+        }
         // Adında konu geçenler önce, adı olmayanlar sonra
-        const rank = (o) => (!topic || matches(o.n, topic) ? 0 : keywords(o.n).length ? 2 : 1);
+        const rank = (o) => (!topic || fits(o) ? 0 : keywords(o.n).length ? 2 : 1);
         walls = walls.map((o, k) => [o, rank(o), k]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map((x) => x[0]).slice(0, max);
         const ready = [];
         for (const o of walls) { const r = await resolve(o, target).catch(() => null); if (r?.f) ready.push(r); }
@@ -209,6 +167,7 @@ async function scan(id) {
         }
       }
       days[i] = count ? today : -today;
+      if (more.length) asked[i] = more.join(); else delete asked[i];
       broken = 0;
     } catch (e) {
       stats.hata = String(e.message || e).slice(0, 60);

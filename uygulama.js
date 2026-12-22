@@ -3,9 +3,10 @@ import { $, h, icon, say, cover, firstOf, sized, title, badge, siteName, heart, 
 import { S, SELF, DEVICES, SCREENS, ACCENTS, target, near, restore } from './durum.js';
 import { Feed, FIRST, start, sites, konular, keep, id } from './arama.js';
 import { slug } from './motor.js';
+import { COLORS } from './renk.js';
 import { backdrop } from './sahne.js';
 import { openWall } from './onizleme.js';
-import { welcome, settings, chooseSite } from './ayarlar.js';
+import { welcome, settings, chooseSite, chooseColor } from './ayarlar.js';
 
 /** Türkçe ad, aranacak İngilizcesi, simge, renk */
 const CATEGORIES = [
@@ -118,7 +119,7 @@ const visible = () => (S.focus ? [S.focus] : S.feeds);
 
 /** Listeyi baştan kurar. [category]: seçili kategori; arama yapılıyorsa null */
 function show(feeds, category = null) {
-  S.feeds = feeds.map((f) => new Feed(f.label, f.term).begin(target(), near(), S.site));
+  S.feeds = feeds.map((f) => new Feed(f.label, f.term).begin(target(), near(), S.site, S.color));
   S.category = category;
   S.focus = null;
   scrollTo(0, 0);
@@ -197,13 +198,14 @@ function draw() {
 function foot(feeds, busy, empty) {
   const none = feeds.filter((f) => f.done && !f.walls.length), offline = none.length && !navigator.onLine;
   const notes = [
+    feeds.some((f) => f.walls.some((o) => o.kesik)) && 'Dik resim az olduğu için bazıları yatay resimlerin ortasından ekranına göre kesildi.',
     feeds.some((f) => f.widened) && 'Tam oranda az sonuç olduğu için yakın oranlılar da eklendi; ekranda kenarlarından biraz kesilir.',
     !near() && feeds.some((f) => f.done && !f.widened && f.walls.length) && 'Daha fazlası için yukarıdan “Yakın oranlar”ı aç; o resimler kenarlarından biraz kesilir.',
   ].filter(Boolean);
   $('son').replaceChildren(...[
     busy && !empty && h('div.donen', { role: 'progressbar', 'aria-label': 'Yükleniyor' }),
-    ...(offline ? [h('p', null, 'İnternet bağlantısı yok.')] : none.map((f) => h('p', null, S.site ? `“${f.label}” ${sites[S.site]?.ad ?? 'bu site'} listesinde yok. Bütün sitelerde aramayı dene.` : `“${f.label}” için bu ekrana uygun sonuç yok. Başka bir kelime dene.`))),
-    none.length ? (S.site && !offline ? h('button.dugme', { onclick: () => { S.site = ''; restart(); } }, 'Bütün sitelerde ara') : h('button.dugme', { onclick: restart }, 'Tekrar dene')) : null,
+    ...(offline ? [h('p', null, 'İnternet bağlantısı yok.')] : none.map((f) => h('p', null, S.color ? `“${f.label}” için ${lower(COLORS[S.color][0])} resim bulunamadı.` : S.site ? `“${f.label}” ${sites[S.site]?.ad ?? 'bu site'} listesinde yok. Bütün sitelerde aramayı dene.` : `“${f.label}” için bu ekrana uygun sonuç yok. Başka bir kelime dene.`))),
+    none.length ? (S.color && !offline ? h('button.dugme', { onclick: () => { S.color = ''; restart(); } }, 'Bütün renklerde ara') : S.site && !offline ? h('button.dugme', { onclick: () => { S.site = ''; restart(); } }, 'Bütün sitelerde ara') : h('button.dugme', { onclick: restart }, 'Tekrar dene')) : null,
     notes.length && !busy && h('p.soluk', null, notes.join(' ')),
   ].filter(Boolean));
 }
@@ -261,7 +263,8 @@ function chips() {
   const chip = (on, label, name, color, onclick, ...more) => h('button.cip', { ...pressed(on), onclick, ...(color && { '--renk': color }) }, icon(name, 19), label, ...more);
   box.replaceChildren(
     chip(S.site, sites[S.site]?.ad ?? `${Object.keys(sites).length} site`, 'site', '', chooseSite, icon('asagi', 18)),
-    chip(near(), 'Yakın oranlar', near() ? 'tamam' : 'oran', '', () => { near(!near()); restart(); }), h('i.ayrac'),
+    chip(near(), 'Yakın oranlar', near() ? 'tamam' : 'oran', '', () => { near(!near()); restart(); }), 
+    chip(S.color, S.color ? COLORS[S.color][0] : 'Renk', 'renk', '', chooseColor, S.color ? h('i.nokta', { '--nokta': COLORS[S.color][1] }) : icon('asagi', 18)), h('i.ayrac'),
     ...CATEGORIES.map((c) => chip(S.category === c, c[0], c[2], c[3], () => pick(c))));
   box.scrollLeft = at;
 }

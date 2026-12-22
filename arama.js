@@ -1,5 +1,6 @@
 /** Aramanın beyni: hazır listeler (veri/) + tarayıcıdan canlı okunabilen siteler. */
-import { reader, Target, expand, keywords, matches, single, slug, unpack, plain, unsafe, enc } from './motor.js';
+import { reader, Target, expand, keywords, matches, single, slug, unpack, plain, unsafe, enc, shrink, NOISE } from './motor.js';
+import { SIDE, colors } from './renk.js';
 
 const json = async (url, more) => { const r = await fetch(url, more); if (!r.ok) throw new Error(r.status); return r.json(); };
 export const keep = {
@@ -48,11 +49,12 @@ function fromDictionary(text) {
   return out.join(' ');
 }
 
-const known = (text) => { const k = slug(text); return k && konular.find(([en, t]) => en && (slug(en) === k || slug(t) === k || slug(single(en)) === slug(single(text)))); };
+/** Adı ya da ek kelimelerinden biri ("bjk", "cr7") yazılan konu */
+const known = (text) => { const k = slug(text); return k && (konular.find(([en, t]) => en && (slug(en) === k || slug(t) === k || slug(single(en)) === slug(single(text)))) ?? konular.find((x) => x[2]?.some((w) => slug(w) === k))); };
 
-/** Önce sözlük ve konu adları, sonra daha önce çevrilenler, en son MyMemory; çevrilemezse yazılan aynen aranır. */
+/** Önce adı birebir tutan konu, sonra sözlük ve öteki konular, sonra daha önce çevrilenler, en son MyMemory; çevrilemezse yazılan aynen aranır. */
 export async function translate(text) {
-  const key = tr(text), own = fromDictionary(key) ?? known(key)?.[0];
+  const key = tr(text), own = konular.find(([en, t]) => en && tr(t) === key)?.[0] ?? fromDictionary(key) ?? known(key)?.[0];
   if (own) return own;
   const cache = keep.get('ceviri', {});
   if (cache[key]) return cache[key];
@@ -105,6 +107,27 @@ async function measure(url) {
   const o = await json(`https://wsrv.nl/?output=json&url=${encodeURIComponent(url)}`, { signal: AbortSignal.timeout(10000) });
   return o.width && o.height ? [o.width, o.height] : null;
 }
+/** Listede rengi yazmayan resmin rengini tarayıcı ölçer: wsrv.nl'nin küçücük kopyasına bakılır. */
+async function paint(raw, o) {
+  if (sites[raw.s]?.kesme === 0) return (raw.c = '-');
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.referrerPolicy = 'no-referrer';
+  img.src = shrink(o.t || o.f, 64);
+  try {
+    await Promise.race([img.decode(), late(9000)]);
+    const pen = Object.assign(document.createElement('canvas'), { width: SIDE, height: SIDE }).getContext('2d', { willReadFrequently: true });
+    pen.drawImage(img, 0, 0, SIDE, SIDE);
+    raw.c = colors(pen.getImageData(0, 0, SIDE, SIDE).data) || '-';
+  } catch { raw.c = '-'; }
+}
+/** Renge göre ararken bakılacak İngilizce kelime */
+const ENGLISH = { k: 'black', w: 'white', g: 'grey', r: 'red', o: 'orange', y: 'yellow', e: 'green', t: 'teal', b: 'blue', p: 'purple', m: 'pink', n: 'brown' };
+/** Dik ekranda bundan az resim çıkan aramaya yatay resimlerin ortasından kesilenler eklenir. */
+const FEW = 30;
+const LAND = new Target(3840, 2160, [1900, 1600], [1.3, 2.4]);
+/** Bir aramada en çok bu kadar resmin rengi tarayıcıda ölçülür. */
+const MEASURED = 160;
 const LANGS = ['', 'de', 'es', 'fr', 'pl'];
 async function words(lang, q) {
   if (lang === 'tr') return konular.find(([en]) => en === q)?.[1] ?? q;
@@ -138,6 +161,8 @@ function shuffleBySite(walls, shape) {
   return out;
 }
 
+/** Aramanın resmi anlatan kelimeleri; "the", "and", "4k" gibiler her ada uyduğu için sayılmaz. */
+const telling = (term) => term.split(' ').filter((w) => w.length > 2 && !NOISE.has(w));
 /** Resmin ekrandan bağımsız kimliği */
 export const id = (o) => (o.raw ?? o).f || o.p;
 
@@ -145,9 +170,9 @@ export const id = (o) => (o.raw ?? o).f || o.p;
 export class Feed {
   constructor(label, term) { Object.assign(this, { label, term, walls: [], done: false, busy: null, widened: false }); }
 
-  /** [t]: ekran, [near]: yakın oranlar da olsun mu, [site]: yalnız bir site */
-  begin(t, near, site) {
-    return Object.assign(this, { t, near, site, shape: t.wide ? 'y' : 'd', queue: [], spare: [], ids: new Set(), names: new Map(), steps: null, asked: new Set() });
+  /** [t]: ekran, [near]: yakın oranlar da olsun mu, [site]: yalnız bir site, [color]: yalnız bir renk (renk.js'deki harf) */
+  begin(t, near, site, color = '') {
+    return Object.assign(this, { t, near, site, color, blank: [], measured: 0, shape: t.wide ? 'y' : 'd', cut: false, queue: [], spare: [], ids: new Set(), names: new Map(), steps: null, asked: new Set() });
   }
 
   /** Aynı resim iki sitede de varsa (adı aynıysa) bir kez gösterilir. */
@@ -161,34 +186,69 @@ export class Feed {
 
   /** Gelen resimleri eler, sıraya koyar. */
   take(found) {
-    const { t, term, site } = this, groups = [[], [], []];
+    const { t, term, site, color } = this, groups = [[], [], []];
+    const names = [term, ...(this.also ?? [])], fits = (o) => names.some((q) => matches(o.n, q));
     for (const raw of found) {
       if (site && raw.s !== site) continue;
       const o = expand(raw, t);
-      if (!o?.w || !t.sharp(o.w, o.h) || !t.near(o.w, o.h) || this.ids.has(o.f) || unsafe(o.n) || this.twin(o)) continue;
+      if (!o?.w || !t.sharp(o.w, o.h) || !t.near(o.w, o.h) || this.ids.has(o.f) || unsafe(o.n)) continue;
+      if (color && !(raw.c ?? '').includes(color)) { if (!raw.c && this.measured + this.blank.length < MEASURED) { this.ids.add(o.f); this.blank.push([raw, o]); } continue; }
+      if (this.twin(o)) continue;
       this.ids.add(o.f);
       if (o !== raw) o.raw = raw;
       // Adında aranan kelime geçenler önce, adı olmayanlar sonra; ötekiler ve kapağı bulanık duracaklar en sonda.
-      groups[!t.wide && !site && sites[o.s].bulanik ? 2 : !term || matches(o.n, term) ? 0 : keywords(o.n).length ? 2 : 1].push(o);
+      groups[!t.wide && !site && sites[o.s].bulanik ? 2 : !term || fits(o) ? 0 : keywords(o.n).length ? 2 : 1].push(o);
     }
     // Her sitenin ekrana tam oturan resimleri, kenarından kesileceklerden önce gelir.
-    const exact = (o) => +t.same(o.w, o.h);
-    for (const g of groups) for (const o of shuffleBySite(g.sort((a, b) => exact(b) - exact(a)), this.shape)) (this.near || exact(o) ? this.queue : this.spare).push(o);
+    const exact = (o) => +t.same(o.w, o.h), strong = (o) => (color ? (o.raw ?? o).c.indexOf(color) : 0);
+    for (const g of groups) for (const o of shuffleBySite(g.sort((a, b) => exact(b) - exact(a) || strong(a) - strong(b)), this.shape)) (this.near || exact(o) ? this.queue : this.spare).push(o);
+  }
+
+  /** Rengi bilinmeyenlerden bir bölümünü arkada ölçer, tutanları listeye alır; öteki listeler beklemez. */
+  measure() {
+    const some = this.blank.splice(0, 16);
+    this.measured += some.length;
+    const all = Promise.all(some.map(([raw, o]) => paint(raw, o))).then(() => {
+      for (const [, o] of some) this.ids.delete(o.f);
+      this.take(some.map((x) => x[0]));
+      this.asked.delete(all);
+    });
+    this.asked.add(all);
+  }
+
+  /** Dik resmi az olan arama: net yatay resimlerin ortası bu ekrana göre kesilir. En netleri önce. */
+  async cutOut() {
+    this.cut = true;
+    const { t, term, site, color } = this, names = [term, ...(this.also ?? [])], topic = known(term) ?? known(this.label), seen = new Set(), out = [];
+    const all = [...(topic ? await topicFile('y', topic[0]) : []), ...(await byWords('y', term))];
+    for (const raw of all) {
+      if ((site && raw.s !== site) || sites[raw.s].kesme === 0 || (color && !(raw.c ?? '').includes(color)) || !names.some((q) => matches(raw.n, q)) || unsafe(raw.n)) continue;
+      const o = expand(raw, LAND);
+      if (!o || o.h < 1600 || o.w < o.h || seen.has(o.f) || this.twin(o)) continue;
+      seen.add(o.f);
+      out.push({ ...o, w: Math.round((o.h * t.w) / t.h), kesik: true, raw });
+    }
+    this.queue.push(...out.sort((a, b) => b.h - a.h).slice(0, 60));
   }
 
   /** Resimlerin sırayla aranacağı yerler: konunun listesi → adı tutanlar → canlı siteler. */
   async plan() {
     this.term ??= await translate(this.label);
-    const { term, shape, site } = this, topic = term === '' ? [''] : known(term) ?? known(this.label), steps = [];
+    const { term, shape, site, color } = this, topic = term === '' ? [''] : known(term) ?? known(this.label), steps = [];
+    this.also = topic?.[2] ?? [];
     if (topic) steps.push(async () => this.take(await topicFile(shape, topic[0])));
+    // Renk seçiliyken: "siyah" + "araba" → adında black car geçenler
+    if (color) steps.push(async () => this.take(term ? (await byWords(shape, `${ENGLISH[color]} ${term}`)).filter((o) => matches(o.n, term)) : await topicFile(shape, ENGLISH[color])));
     if (term) steps.push(async () => {
-      const more = await byWords(shape, term), words = term.split(' ').filter((w) => w.length > 2);
+      const more = await byWords(shape, term), words = telling(term);
       this.take(more.filter((o) => matches(o.n, term)));
       // Hiçbiri tam tutmuyorsa en az bir kelimesi tutanlar
       if (!topic && !this.ids.size && words.length > 1) this.take(more.filter((o) => words.some((w) => matches(o.n, w))));
     });
-    // Tek site gezilirken o sitenin öteki konulardaki resimleri de gelir.
-    if (site && !term) for (const [t] of konular.slice(1, 120)) steps.push(async () => this.take(await topicFile(shape, t)));
+    const few = () => !this.t.wide && !this.cut && this.walls.length + this.queue.length + this.spare.length < FEW;
+    if (term) steps.push(async () => { if (few()) await this.cutOut(); });
+    // Tek site ya da tek renk gezilirken öteki konulardaki resimler de gelir.
+    if ((site || color) && !term) for (const [t] of konular.slice(1, 120)) steps.push(async () => this.take(await topicFile(shape, t)));
     const open = readable().filter((s) => !site || s === site).map((s) => [s, 1]);
     while (open.length) steps.push(this.ask(open.splice(0, 11)));
     return steps;
@@ -196,7 +256,7 @@ export class Feed {
 
   /** Bazı siteler aramayı bulamayınca rastgele resim gösteriyor: adların hiçbirinde aranan kelime yoksa o yanıt atılır. */
   trusted(walls) {
-    const words = this.term.split(' ').filter((w) => w.length > 2);
+    const words = telling(this.term);
     return !words.length || walls.some((o) => words.some((w) => matches(o.n, w))) ? walls : [];
   }
 
@@ -227,7 +287,8 @@ export class Feed {
       };
       this.steps ??= await this.plan();
       give();
-      while (this.walls.length < want && (this.steps.length || this.asked.size)) {
+      while (this.walls.length < want && (this.steps.length || this.asked.size || this.blank.length)) {
+        if (this.blank.length >= 16 || (this.blank.length && !this.steps.length)) this.measure();
         await (this.steps.length ? this.steps.shift()(give) : Promise.race(this.asked));
         give();
       }
@@ -237,7 +298,8 @@ export class Feed {
         this.queue.push(...this.spare.splice(0));
         give();
       }
-      this.done = !this.queue.length && !this.spare.length && !this.steps.length && !this.asked.size;
+      if (this.walls.length < Math.min(want, FEW) && this.term && !this.t.wide && !this.cut) { await this.cutOut(); give(); }
+      this.done = !this.queue.length && !this.spare.length && !this.steps.length && !this.asked.size && !this.blank.length;
     })().finally(() => { this.busy = null; show(); }));
   }
 }

@@ -1,6 +1,6 @@
 /** Arayüzün küçük araçları */
 import { ICONS } from './ikonlar.js';
-import { keywords, shrink } from './motor.js';
+import { keywords, shrink, crop } from './motor.js';
 import { sites } from './arama.js';
 import { isFavorite, toggleFavorite } from './durum.js';
 
@@ -86,12 +86,14 @@ export const siteName = (o) => sites[o.s]?.ad ?? o.ad ?? o.s;
 export const cuttable = (o) => sites[o.s]?.kesme !== 0;
 /** Sitenin kendi küçük resmi; başka sayfada açılmıyorsa '' */
 const thumb = (o) => (sites[o.s]?.kapak === 0 ? '' : o.t);
+/** Dosyanın kendisinden küçültülmüş hali; yatay resimden kesilenlerde yalnız kesilen parça */
+const small = (o, w) => (o.kesik ? crop(o.f, w, Math.round((w * o.h) / o.w)) : shrink(o.f, w));
 /** Resmin [w] piksel genişliğindeki hali için denenecek adresler */
-export const sized = (o, w) => (cuttable(o) ? [shrink(o.f, w), thumb(o)] : [thumb(o), o.f]).filter(Boolean);
+export const sized = (o, w) => (o.kesik ? [small(o, w)] : cuttable(o) ? [shrink(o.f, w), thumb(o)] : [thumb(o), o.f]).filter(Boolean);
 
 /** Kapağı yükler. Sitenin küçük resmi açılmazsa ya da bu ekranda bulanık kalacaksa dosyanın kendisinden küçültülür. */
 export function cover(img, o, w = 640, fail = () => {}) {
-  const own = thumb(o), big = cuttable(o) ? shrink(o.f, w) : '', tries = (o.sharp ? [big, own] : [own, big || o.f]).filter(Boolean).slice(o.failed ?? 0);
+  const own = o.kesik ? '' : thumb(o), big = cuttable(o) ? small(o, w) : '', tries = (o.sharp ? [big, own] : [own, big || o.f]).filter(Boolean).slice(o.failed ?? 0);
   // WallpapersWide küçük resmin çevresine çerçeve ekliyor; o dışarıda kalsın.
   const open = (url) => { img.classList.toggle('WIDE', o.s === 'WIDE' && url === own); img.src = url; };
   img.referrerPolicy = 'no-referrer';
