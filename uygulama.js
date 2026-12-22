@@ -118,7 +118,9 @@ addEventListener('scroll', () => {
 const visible = () => (S.focus ? [S.focus] : S.feeds);
 
 /** Listeyi baştan kurar. [category]: seçili kategori; arama yapılıyorsa null */
+let serial = 0;
 function show(feeds, category = null) {
+  serial++;
   S.feeds = feeds.map((f) => new Feed(f.label, f.term).begin(target(), near(), S.site, S.color));
   S.category = category;
   S.focus = null;
@@ -243,12 +245,16 @@ function frame() {
   }));
 }
 
+/** Yüklenirken sayfa sık sık çizilir; içeriği değişmeyen sıraya dokunulmaz ki o an basılan düğme boşa gitmesin. */
+const fresh = (box, ...now) => { const key = JSON.stringify(now); return box.drawn !== key && !!(box.drawn = key); };
+
 /** Süren aramalar: “araba + car ×” */
 function tags() {
   const box = $('etiketler');
   box.hidden = !!S.category;
   if (S.category) return;
   $('ara').placeholder = 'Bir arama daha ekle: dağ, uzay…';
+  if (!fresh(box, S.feeds.map((f) => [f.label, f.term]), S.feeds.indexOf(S.focus), serial)) return;
   const words = (S.focus ?? S.feeds.at(-1)).label;
   box.replaceChildren(...S.feeds.map((f) => h('span.cip.arama', pressed(!S.focus || S.focus === f),
     h('button', { onclick: () => { if (S.feeds.length > 1) { S.focus = S.focus === f ? null : f; scrollTo(0, 0); draw(); load(); } } }, h('b', null, f.label), f.term && lower(f.term) !== lower(f.label) && h('span.ing', null, ` + ${f.term}`)),
@@ -260,6 +266,7 @@ function pick(c) { show([new Feed(c[0], c[1])], c); }
 function chips() {
   const box = $('konular'), at = box.scrollLeft;
   if (S.category) $('ara').placeholder = 'Ara: araba, dağ, uzay…';
+  if (!fresh(box, S.site, S.color, near(), CATEGORIES.indexOf(S.category), Object.keys(sites).length)) return;
   const chip = (on, label, name, color, onclick, ...more) => h('button.cip', { ...pressed(on), onclick, ...(color && { '--renk': color }) }, icon(name, 19), label, ...more);
   box.replaceChildren(
     chip(S.site, sites[S.site]?.ad ?? `${Object.keys(sites).length} site`, 'site', '', chooseSite, icon('asagi', 18)),
