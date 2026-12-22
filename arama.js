@@ -82,8 +82,8 @@ function topicFile(shape, topic) {
 }
 /** Güncel liste okunamazsa siteyle gelen */
 const list = (path) => json(base + path)
-  // Ağ bir an koptuysa bir kez daha denenir; dosya gerçekten yoksa (404) beklenmez.
-  .catch(async (e) => { if (e.message === '404') throw e; await new Promise((r) => setTimeout(r, 900)); return json(base + path); })
+  // Ağ bir an koptuysa bir kez daha denenir; dosya gerçekten yoksa (404) ya da internet hiç yoksa beklenmez.
+  .catch(async (e) => { if (e.message === '404' || !navigator.onLine) throw e; await new Promise((r) => setTimeout(r, 900)); return json(base + path); })
   .catch((e) => { if (base === 'veri/') throw e; return json('veri/' + path); });
 async function wordIndex(shape) { index ??= list('kelimeler.json').catch(() => { index = null; return {}; }); return (await index)?.[shape] ?? {}; }
 
