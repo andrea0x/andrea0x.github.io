@@ -17,15 +17,17 @@ export const isTurk = (s) => !!sites[s]?.turk;
 export const siteTitle = (s) => (s === TURK ? 'Türk siteleri' : sites[s]?.ad);
 const from = (site, s) => !site || site === s || (site === TURK && isTurk(s));
 
-/** Her gün yenilenen liste GitHub'daki "veri" dalında durur; erişilemezse siteyle gelen liste kullanılır. */
+/** Her gün yenilenen liste GitHub'daki "veri" dalında durur; ulaşılamayan dosyanın siteyle gelen eskisi kullanılır. */
 async function newest() {
   const local = await json('veri/zaman.json').catch(() => null);
   Object.assign(info, local ?? {});
   const [owner, , io] = location.hostname.split('.');
   if (io !== 'io') return;
-  const repo = location.pathname.split('/')[1] || location.hostname, far = `https://raw.githubusercontent.com/${owner}/${repo}/veri/`;
-  const fresh = await json(far + 'zaman.json', { signal: AbortSignal.timeout(4000) }).catch(() => null);
-  if (fresh && fresh.zaman > (local?.zaman ?? '')) { base = far; Object.assign(info, fresh); }
+  const repo = location.pathname.split('/')[1] || location.hostname;
+  base = `https://raw.githubusercontent.com/${owner}/${repo}/veri/`;
+  // Tarih yalnızca Ayarlar'da yazar; geç gelirse site onu beklemeden açılır.
+  const date = json(base + 'zaman.json').then((fresh) => { if (fresh.zaman > (local?.zaman ?? '')) Object.assign(info, fresh); else base = 'veri/'; }).catch(() => {});
+  await Promise.race([date, new Promise((r) => setTimeout(r, 1500))]);
 }
 
 export async function start() {
@@ -80,11 +82,18 @@ function topicFile(shape, topic) {
   if (!files.has(path)) files.set(path, list(path).then((all) => Object.entries(all).flatMap(([s, g]) => (sites[s] ? unpack(s, g) : [])), () => { files.delete(path); return []; }));
   return files.get(path);
 }
-/** Güncel liste okunamazsa siteyle gelen */
-const list = (path) => json(base + path)
-  // Ağ bir an koptuysa bir kez daha denenir; dosya gerçekten yoksa (404) ya da internet hiç yoksa beklenmez.
-  .catch(async (e) => { if (e.message === '404' || !navigator.onLine) throw e; await new Promise((r) => setTimeout(r, 900)); return json(base + path); })
-  .catch((e) => { if (base === 'veri/') throw e; return json('veri/' + path); });
+/** Güncel liste okunamazsa siteyle gelen. Ağ bir an koptuysa bir kez daha denenir; dosya yoksa (404) ya da internet hiç yoksa beklenmez. */
+let slow = 0;
+async function list(path) {
+  for (const wait of [0, 900]) {
+    if (wait) await new Promise((r) => setTimeout(r, wait));
+    try { const all = await json(base + path, { signal: AbortSignal.timeout(15000) }); slow = 0; return all; } catch (e) {
+      if (e.name === 'TimeoutError' && ++slow > 1) base = 'veri/';
+      if (e.message === '404' || !navigator.onLine) break;
+    }
+  }
+  return json('veri/' + path);
+}
 async function wordIndex(shape) { index ??= list('kelimeler.json').catch(() => { index = null; return {}; }); return (await index)?.[shape] ?? {}; }
 
 /** Konu olmayan aramalar: kelimelerin en çok geçtiği konulara bakılıp adı tutan resimler seçilir. */
