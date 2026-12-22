@@ -1,0 +1,16 @@
+{
+  "name": "Duvar",
+  "short_name": "Duvar",
+  "description": "Telefon, tablet ve bilgisayar için duvar kâğıtları",
+  "lang": "tr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#090d16",
+  "theme_color": "#090d16",
+  "icons": [
+    { "src": "dosya/ikon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "dosya/ikon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "dosya/ikon-maske-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

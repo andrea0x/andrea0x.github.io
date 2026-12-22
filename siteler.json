@@ -1,0 +1,999 @@
+{
+ "WALLHAVEN": {
+  "ad": "Wallhaven",
+  "url": "https://wallhaven.cc",
+  "kesme": 0,
+  "dosya": 1,
+  "bulanik": 1
+ },
+ "CRAFT": {
+  "ad": "WallpapersCraft",
+  "url": "https://wallpaperscraft.com"
+ },
+ "FOURK": {
+  "ad": "4KWallpapers",
+  "url": "https://4kwallpapers.com",
+  "kesme": 0
+ },
+ "HDQ": {
+  "ad": "HDQwalls",
+  "url": "https://hdqwalls.com"
+ },
+ "WIDE": {
+  "ad": "WallpapersWide",
+  "url": "https://wallpaperswide.com"
+ },
+ "CAVE": {
+  "ad": "WallpaperCave",
+  "url": "https://wallpapercave.com"
+ },
+ "ACCESS": {
+  "ad": "WallpaperAccess",
+  "url": "https://wallpaperaccess.com"
+ },
+ "TAG": {
+  "ad": "WallpaperTag",
+  "url": "https://wallpapertag.com"
+ },
+ "BAT": {
+  "ad": "WallpaperBat",
+  "url": "https://wallpaperbat.com"
+ },
+ "SAFARI": {
+  "ad": "WallpaperSafari",
+  "url": "https://wallpapersafari.com"
+ },
+ "BING": {
+  "ad": "Bing",
+  "url": "https://www.bing.com"
+ },
+ "HERE": {
+  "ad": "WallHere",
+  "url": "https://wallhere.com",
+  "kesme": 0
+ },
+ "SPIC": {
+  "ad": "Wallspic",
+  "url": "https://wallspic.com"
+ },
+ "DOG": {
+  "ad": "WallpaperDog",
+  "url": "https://wallpaper.dog"
+ },
+ "CAT": {
+  "ad": "WallpaperCat",
+  "url": "https://wallpapercat.com"
+ },
+ "HUB": {
+  "ad": "WallpaperHub",
+  "url": "https://wallpaperhub.app"
+ },
+ "SU": {
+  "ad": "SUWalls",
+  "url": "https://suwalls.com"
+ },
+ "GETW": {
+  "ad": "GetWallpapers",
+  "url": "https://getwallpapers.com"
+ },
+ "CG": {
+  "ad": "WallpaperCG",
+  "url": "https://wallpapercg.com",
+  "canli": 1
+ },
+ "PIXELS": {
+  "ad": "PixelsTalk",
+  "url": "https://www.pixelstalk.net",
+  "canli": {
+   "kind": "wp",
+   "host": "https://www.pixelstalk.net"
+  }
+ },
+ "FUSION": {
+  "ad": "WallpaperFusion",
+  "url": "https://www.wallpaperfusion.com"
+ },
+ "GROUND": {
+  "ad": "Pixground",
+  "url": "https://www.pixground.com"
+ },
+ "GOD": {
+  "ad": "WallpaperGod",
+  "url": "https://wallpapergod.com"
+ },
+ "WPCOM": {
+  "ad": "Wallpapers.com",
+  "url": "https://wallpapers.com"
+ },
+ "PEAPIX": {
+  "ad": "Bing Arşivi",
+  "url": "https://peapix.com",
+  "canli": 1
+ },
+ "SPOTLIGHT": {
+  "ad": "Windows Spotlight",
+  "url": "https://peapix.com",
+  "canli": 1
+ },
+ "WEBSHOTS": {
+  "ad": "Webshots",
+  "url": "https://webshots.com"
+ },
+ "ALCHEMY": {
+  "ad": "Wallpaper Alchemy",
+  "url": "https://www.wallpaperalchemy.com"
+ },
+ "PIC2": {
+  "ad": "Pic2.me",
+  "url": "https://pic2.me",
+  "kesme": 0
+ },
+ "XTRA": {
+  "ad": "Xtrafondos",
+  "url": "https://www.xtrafondos.com"
+ },
+ "ZASTAVKI": {
+  "ad": "Zastavki",
+  "url": "https://www.zastavki.com"
+ },
+ "UHD": {
+  "ad": "UHDWalls",
+  "url": "https://uhdwalls.com",
+  "canli": {
+   "kind": "wp",
+   "host": "https://uhdwalls.com"
+  }
+ },
+ "GAP": {
+  "ad": "WallpaperGap",
+  "url": "https://www.wallpapergap.com",
+  "canli": {
+   "kind": "wp",
+   "host": "https://www.wallpapergap.com"
+  }
+ },
+ "CARS": {
+  "ad": "WSupercars",
+  "url": "https://www.wsupercars.com",
+  "canli": {
+   "kind": "wp",
+   "host": "https://www.wsupercars.com"
+  }
+ },
+ "KOL": {
+  "ad": "Kolpaper",
+  "url": "https://www.kolpaper.com",
+  "canli": {
+   "kind": "wp",
+   "host": "https://www.kolpaper.com"
+  }
+ },
+ "MOB": {
+  "ad": "Mob.org",
+  "url": "https://wallpaper.mob.org",
+  "kapak": 0
+ },
+ "DECMOB": {
+  "ad": "DecMob",
+  "url": "https://decmob.com",
+  "kural": {
+   "kind": "wp",
+   "host": "https://decmob.com"
+  },
+  "canli": 1
+ },
+ "FWDAILY": {
+  "ad": "Free Wallpaper Daily",
+  "url": "https://freewallpaperdaily.com",
+  "kural": {
+   "kind": "wp",
+   "host": "https://freewallpaperdaily.com"
+  },
+  "canli": 1
+ },
+ "PXWALL": {
+  "ad": "PxWall",
+  "url": "https://pxwall.com",
+  "kural": {
+   "kind": "wp",
+   "host": "https://pxwall.com"
+  },
+  "canli": 1
+ },
+ "HDIM": {
+  "ad": "HD Wallpaper IM",
+  "url": "https://hdwallpaperim.com",
+  "kural": {
+   "kind": "wp",
+   "host": "https://hdwallpaperim.com"
+  },
+  "canli": 1
+ },
+ "DELIGHT": {
+  "ad": "Wallpaper Delight",
+  "url": "https://wallpaperdelight.com",
+  "kural": {
+   "kind": "wp",
+   "host": "https://wallpaperdelight.com",
+   "proxy": true
+  },
+  "canli": 1
+ },
+ "GEEKS": {
+  "ad": "Wallpaper Geeks",
+  "url": "https://wallpapergeeks.com",
+  "kural": {
+   "kind": "wp",
+   "host": "https://wallpapergeeks.com"
+  },
+  "canli": 1
+ },
+ "FEED": {
+  "ad": "WallpaperFeed",
+  "url": "https://wallpaperfeed.com",
+  "kural": {
+   "host": "https://wallpaperfeed.com",
+   "search": "/tag/{s}?page={p}",
+   "front": "/category/nature?page={p}",
+   "card": "<a[^>]*href=\"(?<link>/wallpaper/[^\"]+)\"(?:(?!</a>).)*?<img[^>]*?src=\"(?<thumb>/uploads/thumbnails/[^\"]+)\"[^>]*?alt=\"(?<title>[^\"]*?)(?: - free [^\"]*?(?<w>\\d{3,5})×(?<h>\\d{3,5}))\"",
+   "file": [
+    "/uploads/thumbnails/",
+    "/uploads/wallpapers/"
+   ]
+  }
+ },
+ "HDORG": {
+  "ad": "HDWallpapers.org",
+  "url": "https://www.hdwallpapers.org",
+  "kural": {
+   "host": "https://www.hdwallpapers.org",
+   "proxy": true,
+   "search": "/search/?q={q}&page={p}",
+   "front": "/wallpapers/latest/?page={p}",
+   "card": "<figcaption class=\"name\">(?<title>[^<]*)</figcaption> ?<a href=\"(?<link>[^\"]+)\"(?:(?!</a>).)*?data-src=\"(?<thumb>[^\"]+\\.jpg)\"",
+   "detail": "\"contentUrl\":\"(?<file>[^\"]*?-(?<w>\\d{3,5})x(?<h>\\d{3,5})[^\"]*)\""
+  }
+ },
+ "BESTHQ": {
+  "ad": "Best HQ Wallpapers",
+  "url": "https://besthqwallpapers.com",
+  "kural": {
+   "host": "https://besthqwallpapers.com",
+   "topics": "BESTHQ",
+   "search": "/{t}",
+   "front": "/nature",
+   "card": "<a href=\"(?<link>/wallpaper/[^\"]+)\"(?:(?!</a>).)*?data-src=\"(?<thumb>/thumbnails/[^\"]+)\" alt=\"(?<title>[^\"]*)\"[^>]*?width=\"(?<w>\\d+)\" height=\"(?<h>\\d+)\"",
+   "file": [
+    "/thumbnails/",
+    "/wallpapers/"
+   ]
+  }
+ },
+ "SETW": {
+  "ad": "WallpaperSet",
+  "url": "https://wallpaperset.com",
+  "kural": {
+   "host": "https://wallpaperset.com",
+   "topics": "SETW",
+   "search": "/{t}",
+   "front": "/backgrounds-of-nature",
+   "card": "data-iw=\"(?<w>\\d+)\" data-ih=\"(?<h>\\d+)\"[^>]*> ?<img[^>]*src=\"(?<file>[^\"]+)\"[^>]*srcset=\"[^\"]*?(?<thumb>https://[^\" ]+/w/w680/[^\" ]+)[^>]*alt=\"(?<title>[^\"]*)\""
+  }
+ },
+ "SFONDI": {
+  "ad": "SfondiHD",
+  "url": "https://sfondihd.com",
+  "kural": {
+   "host": "https://sfondihd.com",
+   "search": "/{s}-wallpaper",
+   "front": "/landscape-wallpaper",
+   "card": "data-iw=\"(?<w>\\d+)\" data-ih=\"(?<h>\\d+)\"[^>]*><img[^>]*src=\"(?<file>[^\"]+)\"[^>]*srcset=\"[^\"]*?(?<thumb>https://[^\" ]+/i/w680/[^\" ]+)[^>]*alt=\"(?<title>[^\"]*)\""
+  }
+ },
+ "PANDA": {
+  "ad": "WallpaperPanda",
+  "url": "https://wallpaperpanda.com",
+  "kural": {
+   "host": "https://wallpaperpanda.com",
+   "strict": true,
+   "proxy": true,
+   "search": "/search?q={q}&page={p}",
+   "front": "/search?q=nature&page={p}",
+   "card": "--ratio:(?<w>\\d+)/(?<h>\\d+)\"[^>]*>\\s*<a[^>]*href=\"(?<link>[^\"]+)\"[^>]*>\\s*<img src=\"(?<file>https://wallpaperpanda\\.com/media/\\d+)\" alt=\"(?<title>[^\"]*)\""
+  }
+ },
+ "EIGHTK": {
+  "ad": "8K Wallpapers",
+  "url": "https://8k-wallpapers.com",
+  "kural": {
+   "host": "https://8k-wallpapers.com",
+   "measure": true,
+   "search": "/tag/{s}?page={p}",
+   "front": "/[?page={p}]",
+   "card": "class=\"card\" href=\"(?<link>/wallpaper/[^\"]+)\">(?:<div class=\"thumb\">)?<img[^>]*src=\"(?<thumb>[^\"]+/images/thumbs/[^\"]+)\"[^>]*alt=\"(?<title>[^\"]*?) wallpaper in",
+   "file": [
+    "/images/thumbs/",
+    "/images/"
+   ]
+  }
+ },
+ "ZASTAVOK": {
+  "ad": "Zastavok",
+  "url": "https://zastavok.net",
+  "kural": {
+   "host": "https://zastavok.net",
+   "search": "/tag/{q}",
+   "front": "/priroda/",
+   "card": "<a href=\"(?<link>/[a-z_-]+/\\d+-[^\"]+\\.html)\"(?:(?!</a>).)*?<img src=\"(?<thumb>/ts/[^\"]+)\" alt=\"(?<title>[^\"]*)\"",
+   "detail": "href=\"(?<file>/download/\\d+/(?<w>\\d+)x(?<h>\\d+)/)\" id=\"orig_size\"",
+   "small": [
+    "/ts/",
+    "/main/"
+   ]
+  }
+ },
+ "SCLOUD": {
+  "ad": "WallsCloud",
+  "url": "https://wallscloud.net",
+  "kural": {
+   "host": "https://wallscloud.net",
+   "proxy": true,
+   "per": 14,
+   "search": "/en/search?q={q}&page={p}",
+   "front": "/en/category/nature?page={p}",
+   "card": "href=\"(?<link>https://wallscloud\\.net/en/wallpaper/[^\"]+)\">\\s*<figcaption>(?<title>[^<]*)</figcaption>\\s*<img[^>]*src=\"(?<thumb>[^\"]+)\"(?:(?!</a>).)*?class=\"size\">\\s*(?<w>\\d+) x (?<h>\\d+)",
+   "detail": "\"contentUrl\":\"(?<file>[^\"]*/originals/[^\"]+)\""
+  }
+ },
+ "FONDOSMIL": {
+  "ad": "FondosMil",
+  "url": "https://fondosmil.co",
+  "kural": {
+   "host": "https://fondosmil.co",
+   "lang": "es",
+   "proxy": true,
+   "search": "/search?q={q}",
+   "front": "/search?q=paisajes",
+   "card": "data-fullimg=\"(?<file>/fondo/[^\"]+)\"(?:(?!data-fullimg).)*?alt=\"(?<title>[^\"]*)\"",
+   "small": [
+    "/fondo/",
+    "/th/"
+   ]
+  }
+ },
+ "HGBILD": {
+  "ad": "Hintergrundbild",
+  "url": "https://hintergrundbild.org",
+  "kural": {
+   "host": "https://hintergrundbild.org",
+   "lang": "de",
+   "proxy": true,
+   "search": "/{s}-wallpapers",
+   "front": "/natur-wallpapers",
+   "card": "data-fullimg=\"(?<file>/wallpaper/full/[^\"]+)\" data-or=\"(?<w>\\d+)x(?<h>\\d+)\"(?:(?!data-fullimg).)*?alt=\"(?<title>[^\"]*)\"",
+   "small": [
+    "/wallpaper/full/",
+    "/wallpaper/small-retina/"
+   ]
+  }
+ },
+ "FREEDL": {
+  "ad": "HD Wallpapers Free Download",
+  "url": "https://www.hdwallpapersfreedownload.com",
+  "kural": {
+   "host": "https://www.hdwallpapersfreedownload.com",
+   "proxy": true,
+   "search": "/{m}/[page/{p}/]",
+   "front": "/nature/[page/{p}/]",
+   "card": "<a href=\"(?<link>https://www\\.hdwallpapersfreedownload\\.com/[a-z0-9-]+/)\"> ?<img[^>]*data-src=\"(?<file>[^\"]+/uploads/large/[^\"]+)\"",
+   "map": {
+    "nature": "nature landscape",
+    "~nature": "mountain ocean sea beach forest sunset sunrise lake river waterfall tree snow winter autumn",
+    "3d-and-abstract": "abstract 3d",
+    "animals": "animal",
+    "~animals": "cat dog lion tiger wolf horse",
+    "bikes": "motorcycle bike",
+    "birds": "bird",
+    "cars": "car",
+    "super-heroes": "superhero marvel",
+    "anime": "anime",
+    "cities": "city building",
+    "flowers": "flower rose",
+    "games": "game",
+    "christmas-and-new-year": "christmas"
+   }
+  }
+ },
+ "SOK": {
+  "ad": "WallpapersOK",
+  "url": "https://wallpapersok.com",
+  "kural": {
+   "host": "https://wallpapersok.com",
+   "search": "/?s={q}&page={p}",
+   "front": "/?s=nature&page={p}",
+   "card": "<a[^>]*href=\"(?<link>[^\"]*/wallpapers/[^\"]+-(?<id>[a-z0-9]{12,})\\.html)\"(?:(?!</a>).)*?<img[^>]*?(?:data-src|src)=\"(?<thumb>[^\"]+\\.(?:webp|jpg))\"[^>]*alt=\"(?<title>[^\"]*)\"",
+   "detail": "(?<file>https://[a-z.]+/images/file/[^\"]+)\""
+  }
+ },
+ "MRW": {
+  "ad": "MrWallpaper",
+  "url": "https://mrwallpaper.com",
+  "kural": {
+   "host": "https://mrwallpaper.com",
+   "search": "/?s={q}&page={p}",
+   "front": "/?s=nature&page={p}",
+   "card": "<a[^>]*href=\"(?<link>[^\"]*/wallpapers/[^\"]+-(?<id>[a-z0-9]{12,})\\.html)\"(?:(?!</a>).)*?<img[^>]*?(?:data-src|src)=\"(?<thumb>[^\"]+\\.(?:webp|jpg))\"[^>]*alt=\"(?<title>[^\"]*)\"",
+   "detail": "(?<file>https://[a-z.]+/images/file/[^\"]+)\""
+  }
+ },
+ "WPCAM": {
+  "ad": "Wallpaper.cam",
+  "url": "https://wallpaper.cam",
+  "kural": {
+   "kind": "blog",
+   "host": "https://wallpaper.cam",
+   "proxy": true
+  }
+ },
+ "ONE4": {
+  "ad": "One4Wall",
+  "url": "https://www.one4wall.app",
+  "kural": {
+   "host": "https://www.one4wall.app",
+   "proxy": true,
+   "search": "/desktop-wallpapers/{m}",
+   "front": "/desktop-wallpapers/scenery",
+   "card": "href=\"(?<link>/wallpaper/\\d+)\"><div[^>]*><img alt=\"(?<title>[^\"]*?) - free",
+   "detail": "property=\"og:image\" content=\"(?<file>[^\"]+)\"",
+   "map": {
+    "scenery": "landscape",
+    "~scenery": "mountain ocean sea beach lake sunset sunrise desert snow winter",
+    "space": "space",
+    "~space": "galaxy planet moon nebula",
+    "gradients": "gradient",
+    "abstract": "abstract",
+    "animals": "animal",
+    "~animals": "cat dog lion tiger wolf horse",
+    "nature": "nature",
+    "~nature": "forest flower waterfall tree",
+    "vehicles": "car",
+    "anime": "anime",
+    "architecture": "city building architecture",
+    "aesthetic": "aesthetic",
+    "illustration": "art"
+   },
+   "tall": {
+    "search": "/mobile-wallpapers/{m}",
+    "front": "/mobile-wallpapers/scenery"
+   }
+  }
+ },
+ "HDNET": {
+  "ad": "HDWallpapers.net",
+  "url": "https://www.hdwallpapers.net",
+  "kural": {
+   "host": "https://www.hdwallpapers.net",
+   "proxy": true,
+   "search": "/search?q={q}&page={p}",
+   "front": "/latest-wallpapers?page={p}",
+   "card": "<a itemprop=\"url\" href=\"(?<link>[^\"]+-\\d+\\.htm)\" title=\"(?<title>[^\"]*)\"> ?<img[^>]*src=\"(?<thumb>[^\"]+/thumb_[^\"]+)\"",
+   "detail": "href=\"(?<file>[^\"]*/download/[^\"]*-for-(?<w>\\d+)x(?<h>\\d+)-[^\"]*)\\.htm\"",
+   "file": [
+    "/download/(.*)$",
+    "/wallpapers/$1.jpg"
+   ]
+  },
+  "canli": 1
+ },
+ "ANIWALL": {
+  "ad": "AniWall",
+  "url": "https://aniwall.in",
+  "kural": {
+   "host": "https://aniwall.in",
+   "proxy": true,
+   "search": "/search/{q}?page={p}",
+   "front": "/search/landscape",
+   "card": "href=\"(?<link>/wallpaper/[^\"]+)\"><div class=\"frame\"><div class=\"frame-inner\"><img alt=\"(?<title>[^\"]*?),",
+   "detail": "\"contentUrl\":\"(?<file>https://cdn\\.aniwall\\.in/wallpapers/[^\"]+)\"(?:(?!contentUrl).)*?\"width\":(?<w>\\d+),\"height\":(?<h>\\d+)"
+  }
+ },
+ "WHOUSE": {
+  "ad": "Wallpaper House",
+  "url": "https://wallpaper-house.com",
+  "kural": {
+   "host": "https://wallpaper-house.com",
+   "proxy": true,
+   "search": "/search?s={q}&page={p}",
+   "front": "/search?s=nature&page={p}",
+   "card": "<a href=\"(?<link>https://wallpaper-house\\.com/wallpaper-id-\\d+[^\"]*)\"(?:(?!</a>).)*?data-srcset=\"(?<thumb>[^\"]+-medium\\.jpg)\"(?:(?!</a>).)*?data-src=\"(?<file>[^\"]+/data/out/[^\"]+)\" alt=\"(?<title>[^\"]*)\"(?:(?!</a>).)*?Image Size: (?<w>\\d+) ?x ?(?<h>\\d+)"
+  }
+ },
+ "HDOBOI": {
+  "ad": "HDOboi",
+  "url": "https://hdoboi.kiev.ua",
+  "kural": {
+   "host": "https://hdoboi.kiev.ua",
+   "search": "/cat/{m}?page={p}",
+   "front": "/[?page={p}]",
+   "card": "<a class=\"image\" href=\"(?<link>/img/[^\"]+)\"><img src=\"(?<thumb>[^\"]+/hdoboi/thumb/[^\"]+)\"[^>]*alt=\"(?<title>[^\"]*)\"><span>(?<w>\\d+) × (?<h>\\d+)",
+   "file": [
+    "/thumb/",
+    "/"
+   ],
+   "map": {
+    "priroda": "nature landscape",
+    "gory": "mountain",
+    "~priroda": "forest lake river sea tree",
+    "abstrakciya": "abstract",
+    "avtomobili": "car",
+    "anime": "anime",
+    "vesna": "spring",
+    "vodopady": "waterfall",
+    "volki-i-lisy": "wolf fox",
+    "goroda-i-strany": "city building",
+    "eda": "food",
+    "zhivotnye": "animal",
+    "~zhivotnye": "lion tiger bear elephant panda",
+    "zakaty": "sunset sunrise",
+    "zima": "winter snow",
+    "igry": "game",
+    "kompyuter": "technology",
+    "korabli": "ship boat",
+    "kosmos": "space galaxy planet",
+    "koshki": "cat",
+    "leto": "summer",
+    "loshadi": "horse",
+    "makrosemka": "macro",
+    "more": "ocean sea beach",
+    "motocikly": "motorcycle",
+    "muzyka": "music",
+    "nasekomye": "butterfly insect",
+    "ostrova": "island",
+    "osen": "autumn fall",
+    "pticy": "bird",
+    "ryby": "fish",
+    "samolety": "airplane plane",
+    "sobaki": "dog",
+    "sport": "sport football",
+    "supergeroi": "superhero marvel",
+    "filmy": "movie",
+    "fentezi": "fantasy",
+    "cvety": "flower rose",
+    "cherno-belye-oboi": "black",
+    "hi-tech": "hi-tech",
+    "3d-oboi": "3d",
+    "rozhdestvo": "christmas",
+    "hellouin": "halloween"
+   }
+  }
+ },
+ "DNEXUS": {
+  "ad": "Desktop Nexus",
+  "url": "https://www.desktopnexus.com",
+  "kural": {
+   "host": "https://www.desktopnexus.com",
+   "search": "/search?q={q}&page={p}",
+   "front": "/search?q=landscape&page={p}",
+   "card": "wallpaper-card__image\" href=\"(?<link>https://[a-z]+\\.desktopnexus\\.com/wallpaper/\\d+/)\" aria-label=\"View (?<title>[^\"]*)\"><img src=\"(?<thumb>https://assets\\.desktopnexus\\.com/[^/\"]+/)",
+   "detail": "\"contentUrl\":\"(?<file>[^\"]+/img/[^\"]+)\"(?:(?!contentUrl).)*?\"width\":(?<w>\\d+),\"height\":(?<h>\\d+)",
+   "small": [
+    "$",
+    "w=640,quality=85,format=auto"
+   ]
+  }
+ },
+ "MORDEO": {
+  "ad": "Mordeo",
+  "url": "https://www.mordeo.org",
+  "kural": {
+   "host": "https://www.mordeo.org",
+   "search": "/wallpapers/category/{m}/[page/{p}/]",
+   "front": "/wallpapers/category/nature/[page/{p}/]",
+   "card": "<a href=\"(?<link>https://www\\.mordeo\\.org/wallpapers/[^\"]+/)\"> ?<img width=\"\\d+\" height=\"\\d+\" src=\"(?<thumb>[^\"]+)\"[^>]*alt=\"(?<title>[^\"]*)\"",
+   "file": [
+    "-\\d+x\\d+(\\.\\w+)$",
+    "$1"
+   ],
+   "map": {
+    "nature": "nature landscape",
+    "~nature": "mountain ocean sea beach forest sunset sunrise lake river waterfall tree snow winter autumn sky",
+    "abstract": "abstract",
+    "animal": "animal",
+    "~animal": "cat dog lion tiger wolf fox bird horse bear panda",
+    "anime": "anime",
+    "art-graphics": "art",
+    "bike": "motorcycle bike",
+    "car": "car",
+    "flower": "flower rose",
+    "food": "food",
+    "game": "game",
+    "movie": "movie marvel superhero",
+    "music": "music",
+    "places": "city building",
+    "sports": "sport football basketball"
+   }
+  }
+ },
+ "FEHD": {
+  "ad": "Fond Ecran HD",
+  "url": "https://fond-ecran-hd.net",
+  "kural": {
+   "host": "https://fond-ecran-hd.net",
+   "lang": "fr",
+   "proxy": true,
+   "search": "/home/recherche?q={q}&page={p}",
+   "front": "/home/detailCategorie/13?page={p}",
+   "card": "href=\"(?<link>[^\"]+/viewDetailImage/\\d+)\">(?:(?!</a>).)*?<img src=\"(?<thumb>[^\"]+/thumbs-1/[^\"]+?-(?<w>\\d{4,5})x(?<h>\\d{3,5})\\.\\w+)\" alt=\"(?<title>[^\"–]*)",
+   "file": [
+    "/thumbs-1/",
+    "/"
+   ]
+  }
+ },
+ "W4S": {
+  "ad": "Wallpapers4Screen",
+  "url": "https://wallpapers4screen.com",
+  "kural": {
+   "host": "https://wallpapers4screen.com",
+   "strict": true,
+   "search": "/search/{q}",
+   "front": "/",
+   "card": "<a href=\"(?<link>/[a-z0-9-]+/[^\"]+-\\d+)\" title=\"(?<title>[^\"]*)\"(?:(?!</a>).)*?<img[^>]*src=\"(?<thumb>/Uploads/[^\"]+/thumb-[^\"]+)\"",
+   "file": [
+    "/thumb-",
+    "/"
+   ]
+  }
+ },
+ "TOPW": {
+  "ad": "Top Wallpaper",
+  "url": "https://www.top-wallpaper.com",
+  "kural": {
+   "host": "https://www.top-wallpaper.com",
+   "search": "/{m}/[page/{p}/]",
+   "front": "/nature/[page/{p}/]",
+   "card": "<img data-src=\"(?<thumb>/thumbs/[^\"]+)\"[^>]*alt=\"(?<title>[^\"]*)\"",
+   "file": [
+    "/thumbs/",
+    "/wallpapers/"
+   ],
+   "map": {
+    "nature": "nature landscape",
+    "~nature": "mountain ocean sea beach forest sunset sunrise lake river waterfall flower tree snow winter autumn spring",
+    "space": "space",
+    "~space": "galaxy planet moon star nebula earth",
+    "architecture": "city building architecture",
+    "animals": "animal",
+    "~animals": "cat dog lion tiger wolf fox bird horse bear eagle",
+    "cars": "car",
+    "anime": "anime manga",
+    "gaming": "game",
+    "minimal": "minimalist minimal",
+    "abstract": "abstract",
+    "dark": "black dark"
+   }
+  }
+ },
+ "PEACE": {
+  "ad": "WallPeace",
+  "url": "https://wallpeace.com",
+  "kural": {
+   "host": "https://wallpeace.com",
+   "strict": true,
+   "search": "/sitemap.xml",
+   "front": "/sitemap.xml",
+   "card": "<loc>(?<link>https://wallpeace\\.com/w/[^<]+)</loc> ?<image:image> ?<image:loc>(?<thumb>[^<]+)</image:loc>",
+   "file": [
+    "^.*wallpeace\\.com%2F([^%]+)%2Fdisplay.*$",
+    "https://img.wallpeace.com/$1/display.webp"
+   ],
+   "small": [
+    "w=2560",
+    "w=640"
+   ]
+  }
+ },
+ "WPZIN": {
+  "ad": "Wallpaperz.in",
+  "url": "https://www.wallpaperz.in",
+  "kural": {
+   "host": "https://www.wallpaperz.in",
+   "strict": true,
+   "search": "/wallpapers-sitemap.xml",
+   "front": "/wallpapers-sitemap.xml",
+   "card": "<loc>(?<link>[^<]+)</loc>(?:(?!</url>).)*?<image:loc>(?<file>[^<]+)</image:loc> ?<image:title>(?<title>[^<]*)",
+   "small": [
+    "$",
+    "?tr=w-640,q-75"
+   ]
+  }
+ },
+ "AMIGOS": {
+  "ad": "Amigos3D",
+  "url": "https://www.amigos3d.fr",
+  "kural": {
+   "host": "https://www.amigos3d.fr",
+   "strict": true,
+   "search": "/fonds-ecran-7680x4320.php",
+   "front": "/fonds-ecran-7680x4320.php",
+   "card": "<a href=\"(?<link>[^\"]*image=[^\"]+)\"[^>]*aria-label=\"(?<title>[^\"]*)\">(?:(?!</a>).)*?<img src=\"(?<thumb>images/thumstandard/[^\"]+)\"",
+   "file": [
+    "/thumstandard/(.*)\\.webp$",
+    "/7680x4320/$1.jpg"
+   ]
+  }
+ },
+ "SPSTUDIO": {
+  "ad": "ScreenPaper Studio",
+  "url": "https://www.screenpaper.studio",
+  "kural": {
+   "host": "https://www.screenpaper.studio",
+   "measure": true,
+   "search": "/{s}-wallpaper",
+   "front": "/aesthetic-wallpaper",
+   "card": "<a href=\"(?<link>/wallpaper/[^\"]+)\"[^>]*>(?:(?!</a>).)*?<img src=\"(?<thumb>https://images\\.screenpaper\\.studio/w/[^\" ?]+-desktop-\\d+\\.webp)[^\"]*\"(?:(?!</a>).)*?alt=\"(?<title>[^\"]*?) desktop wallpaper",
+   "file": [
+    "-desktop-\\d+\\.webp$",
+    "-wallpaper-desktop-4k.jpg"
+   ],
+   "small": [
+    "-desktop-\\d+",
+    "-desktop-640"
+   ],
+   "tall": {
+    "file": [
+     "-desktop-\\d+\\.webp$",
+     "-wallpaper-phone.jpg"
+    ],
+    "small": [
+     "-desktop-\\d+",
+     "-phone-720"
+    ]
+   }
+  },
+  "canli": 1
+ },
+ "YUME": {
+  "ad": "Yumekiru",
+  "url": "https://yumekiru.com",
+  "kural": {
+   "host": "https://yumekiru.com",
+   "search": "/collections/{m}/",
+   "front": "/collections/nature/",
+   "card": "href=\"(?<file>/wallpapers/full/[^\"]+)\"(?:(?!/wallpapers/full/).)*?alt=\"(?<title>[^\"]*)\"",
+   "small": [
+    "/full/(\\w+)\\..*$",
+    "/preview-v5/$1.webp"
+   ],
+   "map": {
+    "dark": "dark black night",
+    "anime": "anime",
+    "cyberpunk": "cyberpunk neon",
+    "nature": "nature landscape",
+    "forest": "forest",
+    "space": "space galaxy",
+    "ocean": "ocean sea",
+    "mountains": "mountain",
+    "pastel": "pastel",
+    "cozy": "cozy",
+    "castle": "castle",
+    "city": "city"
+   }
+  },
+  "canli": 1
+ },
+ "HALO": {
+  "ad": "HaloWallpaper",
+  "url": "https://www.halowallpaper.com",
+  "kural": {
+   "host": "https://www.halowallpaper.com",
+   "measure": true,
+   "search": "/tag/{s}?page={p}",
+   "front": "/category/nature?page={p}",
+   "card": "href=\"(?<link>/wallpaper/[^\"]+)\"[^>]*><img src=\"(?<thumb>https://cdn\\.halowallpaper\\.com/[^\"]+/preview\\.webp)\" alt=\"(?<title>[^\"]*)\"",
+   "detail": "contentUrl\":\"(?<file>[^\"]+)\"(?:(?!contentUrl).)*?\"width\":(?<w>\\d+),\"height\":(?<h>\\d+)"
+  }
+ },
+ "TR": {
+  "ad": "Duvarkağıtları.com",
+  "url": "https://xn--duvarkatlar-ztb8ue.com",
+  "kural": {
+   "host": "https://xn--duvarkatlar-ztb8ue.com",
+   "lang": "tr",
+   "topics": "TR",
+   "measure": true,
+   "search": "/{t}",
+   "front": "/doga",
+   "card": "data-title=\"(?<title>[^\"]*)\"> ?<a href=\"(?<link>[^\"]+\\.html)\"(?:(?!</a>).)*?(?<thumb>https://[^\" ]+/images/high/[^\" ]+\\.webp) 900w(?:(?!</a>).)*?width=\"(?<w>\\d+)\" height=\"(?<h>\\d+)\"",
+   "file": [
+    "/high/(.*)\\.webp$",
+    "/hd/$1.jpg"
+   ]
+  }
+ },
+ "TAPEC": {
+  "ad": "Tapeciarnia",
+  "url": "https://www.tapeciarnia.pl",
+  "kural": {
+   "host": "https://www.tapeciarnia.pl",
+   "lang": "pl",
+   "proxy": true,
+   "search": "/szukaj?szukaj={q}",
+   "front": "/",
+   "card": "<a href='(?<link>tapeta-[^']+)'> ?<img src=\"(?<thumb>[^\"]+/tapety/srednie/[^\"]+)\"(?: alt=\"(?<title>[^\"]*)\")?",
+   "file": [
+    "/srednie/",
+    "/normalne/"
+   ]
+  },
+  "canli": 1
+ },
+ "TAPETEOS": {
+  "ad": "Tapeteos",
+  "url": "https://www.tapeteos.pl",
+  "kural": {
+   "host": "https://www.tapeteos.pl",
+   "search": "/kategoria/{m}?page={p}",
+   "front": "/kategoria/692/pozostale-krajobrazy?page={p}",
+   "card": "<a href=\"(?<link>/?tapeta/[^\"]+)\">(?:(?!</a>).)*?src=\"(?<thumb>/data/thumbnails/\\d+/[^\"]+)\" alt=\"(?<title>[^\"]*)\"(?:(?!class=\"thumb\").)*?thumb-res\">(?<w>\\d+)×(?<h>\\d+)",
+   "file": [
+    "/thumbnails/(\\d+)/",
+    "/media/$1/big/"
+   ],
+   "map": {
+    "692/pozostale-krajobrazy": "nature landscape",
+    "650/wiosna": "spring",
+    "668/lato": "summer",
+    "492/jesien": "autumn fall",
+    "461/zima": "winter snow",
+    "499/mosty": "bridge",
+    "898/morza-i-oceany": "ocean sea beach",
+    "897/wies": "village",
+    "447/zamki": "castle",
+    "435/panoramy-miast": "city",
+    "1140/wodospady": "waterfall",
+    "169/konie": "horse",
+    "170/koty": "cat",
+    "172/malpy": "monkey",
+    "173/niedzwiedzie": "bear",
+    "174/pandy": "panda",
+    "175/pingwiny": "penguin",
+    "176/psy": "dog",
+    "177/ptaki": "bird",
+    "178/weze": "snake",
+    "179/wilki": "wolf",
+    "180/wodne": "fish",
+    "380/jelenie": "deer",
+    "384/kroliki": "rabbit",
+    "387/lwy": "lion",
+    "388/motyle": "butterfly",
+    "391/pantery": "panther",
+    "393/slonie": "elephant",
+    "443/zyrafy": "giraffe",
+    "637/tygrysy": "tiger",
+    "937/lisy": "fox",
+    "938/gepardy": "cheetah",
+    "617/samoloty": "airplane plane",
+    "686/statki": "ship",
+    "687/jachty": "yacht",
+    "745/anime-manga": "anime",
+    "601/gry": "game",
+    "401/kwiaty": "flower rose"
+   }
+  }
+ },
+ "FKSITE": {
+  "ad": "4KWallpapers.site",
+  "url": "https://www.4kwallpapers.site",
+  "kural": {
+   "host": "https://www.4kwallpapers.site",
+   "measure": true,
+   "search": "/?s={q}",
+   "front": "/[page/{p}/]",
+   "card": "<a href=\"(?<link>[^\"]+/wallpaper/[^\"]+)\" aria-label=\"(?<title>[^\"]*)\"> ?<img width=\"(?<w>\\d+)\" height=\"(?<h>\\d+)\" src=\"(?<thumb>[^\"]+)\"",
+   "file": [
+    "-\\d+x\\d+(\\.\\w+)$",
+    "$1"
+   ]
+  }
+ },
+ "SOCWALL": {
+  "ad": "Social Wallpapering",
+  "url": "https://www.socwall.com",
+  "kural": {
+   "host": "https://www.socwall.com",
+   "proxy": true,
+   "search": "/wallpapers/tagged:{l}/[page:{p}/]",
+   "front": "/wallpapers/[page:{p}/]",
+   "card": "<a[^>]*href=\"(?<link>/desktop-wallpaper/\\d+/[^\"]*)\"[^>]*> ?<img[^>]*src=\"(?<thumb>/images/wallpapers/\\d+-\\d+x\\d+\\.\\w+)\"[^>]*>(?:(?!</a>).)*?class=\"title\">(?<title>[^<]*)",
+   "detail": "(?<file>/images/wallpapers/\\d+-(?<w>\\d{4,5})x(?<h>\\d{3,5})\\.\\w+)"
+  }
+ },
+ "WSPOT": {
+  "ad": "WallSpotter",
+  "url": "https://www.wallspotter.com",
+  "kural": {
+   "host": "https://www.wallspotter.com",
+   "strict": true,
+   "search": "/desktop-wallpaper/",
+   "front": "/desktop-wallpaper/",
+   "card": "<a[^>]*href=\"(?<link>/[a-z0-9-]+/)\"[^>]*>(?:(?!</a>).)*?<img[^>]*src=\"(?<thumb>/assets/thumbs/[^\"?]+\\.jpg)[^\"]*\"[^>]*alt=\"(?<title>[^\"]*)\"",
+   "file": [
+    "/thumbs/",
+    "/originals/"
+   ],
+   "tall": {
+    "search": "/mobile-wallpaper/",
+    "front": "/mobile-wallpaper/"
+   }
+  },
+  "canli": 1
+ },
+ "WHATSP": {
+  "ad": "WhatsPaper",
+  "url": "https://www.whatspaper.com",
+  "kural": {
+   "kind": "wp",
+   "host": "https://www.whatspaper.com",
+   "per": 40
+  },
+  "canli": 1
+ },
+ "TJA": {
+  "ad": "Tapety Tja",
+  "url": "https://tapety.tja.pl",
+  "kural": {
+   "host": "https://tapety.tja.pl",
+   "lang": "pl",
+   "measure": true,
+   "proxy": true,
+   "search": "/szukaj?szukaj={q}",
+   "front": "/",
+   "card": "<a title='(?<title>[^']*)' href='(?<link>[^']+)'><img src='(?<thumb>obrazki/srednie2/\\d+\\.jpg)'",
+   "file": [
+    "/srednie2/",
+    "/tja_normalne/"
+   ]
+  }
+ },
+ "CHIC": {
+  "ad": "ChicSwipe",
+  "url": "https://www.chicswipe.com",
+  "kural": {
+   "host": "https://www.chicswipe.com",
+   "proxy": true,
+   "search": "/search?q={q}&page={p}",
+   "front": "/search?q=landscape&page={p}",
+   "card": "href=\"(?<link>/[a-z]+-wallpaper/[^\"]+)\"[^>]*><div[^>]*aspect-ratio:(?<w>\\d+)/(?<h>\\d+)\"><img alt=\"(?<title>[^\"]*)\"(?:(?!</a>).)*?url=(?<file>https%3A%2F%2Fwww\\.chicswipe\\.com%2Fmedia%2F[^&\" ]+)"
+  }
+ },
+ "BBLACK": {
+  "ad": "Best Black Wallpapers",
+  "url": "https://bestblackwallpapers.com",
+  "kural": {
+   "host": "https://bestblackwallpapers.com",
+   "strict": true,
+   "unescape": true,
+   "proxy": true,
+   "search": "/",
+   "front": "/",
+   "card": "\"slug\":\"(?<link>[^\"]+)\",\"title\":\"(?<title>[^\"]*)\",\"description\":\"[^\"]*\",\"category\":\"\\w*\",\"width\":(?<w>\\d+),\"height\":(?<h>\\d+)(?:(?!\"slug\").)*?\"downloadUrl\":\"(?<file>[^\"]+)\""
+  },
+  "canli": 1
+ },
+ "SPARA": {
+  "ad": "Wallpapers Paradise",
+  "url": "https://www.wallpapers-paradise.com",
+  "kural": {
+   "host": "https://www.wallpapers-paradise.com",
+   "lang": "fr",
+   "search": "/{s},fond-ecran.htm[?page={p}]",
+   "front": "/?page={p}",
+   "card": "href=\"(?<link>wallpaper-\\d+,[^\"]+)\"(?:(?!</a>).)*?<img[^>]*src=\"(?<thumb>wallpapers/thumbnails/[^\"]*?-(?<w>\\d{3,5})x(?<h>\\d{3,5})-\\d+_th\\.jpg)\"[^>]*alt=\"(?<title>[^\"]*)\"",
+   "file": [
+    "thumbnails/(.*)_th\\.jpg$",
+    "$1.jpg"
+   ]
+  }
+ }
+}

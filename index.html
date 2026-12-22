@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <title>Duvar</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' https: data: blob:; connect-src 'self' https:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="description" content="Telefon, tablet ve bilgisayar için duvar kâğıtları.">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#090d16">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Duvar">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="dosya/logo.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="dosya/ikon-180.png">
+  <link rel="preload" href="dosya/outfit.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="stil.css">
+  <script type="module" src="uygulama.js"></script>
+</head>
+<body>
+  <div id="sahne" aria-hidden="true"></div>
+  <nav id="sekmeler" hidden></nav>
+  <main id="icerik">
+    <section id="kesfet">
+      <header id="ust"></header>
+      <div id="etiketler" class="serit"></div>
+      <div id="konular" class="serit"></div>
+      <div id="vitrin"></div>
+      <div id="liste" class="liste"></div>
+      <footer id="son"></footer>
+    </section>
+    <section id="favoriler" hidden></section>
+    <section id="ayarlar" hidden></section>
+  </main>
+  <div id="onizleme" hidden></div>
+  <div id="karsilama" hidden></div>
+  <div id="mesaj" role="status" aria-live="polite"></div>
+  <noscript>Duvar'ın çalışması için tarayıcıda JavaScript açık olmalı.</noscript>
+</body>
+</html>
