@@ -81,7 +81,10 @@ function topicFile(shape, topic) {
   return files.get(path);
 }
 /** Güncel liste okunamazsa siteyle gelen */
-const list = (path) => json(base + path).catch((e) => { if (base === 'veri/') throw e; return json('veri/' + path); });
+const list = (path) => json(base + path)
+  // Ağ bir an koptuysa bir kez daha denenir; dosya gerçekten yoksa (404) beklenmez.
+  .catch(async (e) => { if (e.message === '404') throw e; await new Promise((r) => setTimeout(r, 900)); return json(base + path); })
+  .catch((e) => { if (base === 'veri/') throw e; return json('veri/' + path); });
 async function wordIndex(shape) { index ??= list('kelimeler.json').catch(() => { index = null; return {}; }); return (await index)?.[shape] ?? {}; }
 
 /** Konu olmayan aramalar: kelimelerin en çok geçtiği konulara bakılıp adı tutan resimler seçilir. */
