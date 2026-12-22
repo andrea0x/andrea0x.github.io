@@ -2,7 +2,7 @@
 import { $, h, icon, say, layer, back, dialog, firstOf, sized } from './arac.js';
 import { S, SELF, IOS, DEVICES, SCREENS, ACCENTS } from './durum.js';
 import { SCENES, sketch } from './sahne.js';
-import { sites, info, keep, inspect, drop } from './arama.js';
+import { sites, info, keep, inspect, drop, isTurk, TURK } from './arama.js';
 import { slug } from './motor.js';
 import { COLORS } from './renk.js';
 import { aim, restart, paint } from './uygulama.js';
@@ -66,8 +66,9 @@ export function chooseSite() {
   const pick = (id) => { S.site = id; back(); restart(); };
   const row = (id, name, note) => h('button.satir', { 'aria-pressed': S.site === id, onclick: () => pick(id) }, h('div', null, name, h('small', null, note)), S.site === id && icon('tamam'));
   const fill = () => {
-    const q = slug(input.value), all = Object.entries(sites).filter(([, s]) => slug(s.ad + host(s)).includes(q)).sort((a, b) => a[1].ad.localeCompare(b[1].ad, 'tr'));
-    list.replaceChildren(...(q ? [] : [row('', 'Bütün siteler', `${Object.keys(sites).length} site birden`)]), ...all.map(([id, s]) => row(id, s.ad, host(s))));
+    const q = slug(input.value), all = Object.entries(sites).filter(([, s]) => slug(s.ad + host(s)).includes(q)).sort((a, b) => a[1].ad.localeCompare(b[1].ad, 'tr')).sort((a, b) => isTurk(b[0]) - isTurk(a[0]));
+    list.replaceChildren(...(q ? [] : [row('', 'Bütün siteler', `${Object.keys(sites).length} site birden`), row(TURK, 'Türk siteleri', `${all.filter(([id]) => isTurk(id)).length} site birden`)]),
+      ...all.map(([id, s]) => row(id, s.ad, host(s))));
     if (!list.childNodes.length) list.append(h('p.soluk', null, 'Böyle bir site yok.'));
   };
   fill();

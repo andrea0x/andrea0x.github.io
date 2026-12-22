@@ -1,5 +1,5 @@
 /** Aramanın beyni: hazır listeler (veri/) + tarayıcıdan canlı okunabilen siteler. */
-import { reader, Target, expand, keywords, matches, single, slug, unpack, plain, unsafe, enc, shrink, NOISE } from './motor.js';
+import { reader, Target, expand, keywords, matches, single, slug, unpack, plain, unsafe, enc, shrink, NOISE, rooted, says, plainWords } from './motor.js';
 import { SIDE, colors } from './renk.js';
 
 const json = async (url, more) => { const r = await fetch(url, more); if (!r.ok) throw new Error(r.status); return r.json(); };
@@ -9,8 +9,13 @@ export const keep = {
 };
 
 export const sites = {}, konular = [];
-let dictionary = {}, table = null, base = 'veri/', index = null;
+let dictionary = {}, table = null, base = 'veri/', index = null, turk = null;
 export const info = { zaman: '', resim: 0 };
+/** Site seçiminde bütün Türk siteleri birden */
+export const TURK = 'TURK';
+export const isTurk = (s) => !!sites[s]?.turk;
+export const siteTitle = (s) => (s === TURK ? 'Türk siteleri' : sites[s]?.ad);
+const from = (site, s) => !site || site === s || (site === TURK && isTurk(s));
 
 /** Her gün yenilenen liste GitHub'daki "veri" dalında durur; erişilemezse siteyle gelen liste kullanılır. */
 async function newest() {
@@ -94,6 +99,36 @@ async function byWords(shape, term, some = 6) {
   return (await Promise.all(best.filter((x) => x !== undefined).map((t) => topicFile(shape, t)))).flat();
 }
 
+/** Türk siteleri arşivi (arsiv.mjs): konusu ya da resim adları aramaya uyan kutular; en çok uyan önde. */
+async function boxes(shape, query, some = 5) {
+  turk ??= list('turk.json').catch(() => { turk = null; return {}; });
+  const all = (await turk)[shape], words = plainWords(query);
+  if (!all || !words.length) return [];
+  const votes = new Map(), vote = (i, n) => votes.set(i, (votes.get(i) ?? 0) + n), sure = new Set();
+  all.kutu.forEach((k, i) => {
+    const [own, english = ''] = k.split('|').map((x) => x.replaceAll('-', ' '));
+    if (says(own, query) || (english && matches(english, query))) { sure.add(i); vote(i, 4 + 2 / own.split(' ').length); }
+  });
+  for (const w of words) { const re = rooted(w); for (const [k, at] of Object.entries(all.kelime)) if (re.test(k)) at.forEach((i, n) => vote(i, 1 / (n + 1))); }
+  return [...votes].sort((a, b) => b[1] - a[1]).slice(0, some).map(([i]) => ({ name: all.kutu[i].split('|')[0], sure: sure.has(i) }));
+}
+const boxNames = async (shape) => { await boxes(shape, ''); return (await turk)?.[shape]?.kutu.map((k) => k.split('|')[0]); };
+const box = (shape, name) => topicFile(shape, 'tr ' + name);
+/** Türk sitelerinden aramaya uyan resimler; [sure]: adı tutmasa da konusu tutanların adresleri buraya yazılır */
+async function turkish(shape, queries, sure) {
+  const out = new Map(), seen = new Set();
+  await Promise.all(queries.map(async (q) => Promise.all((await boxes(shape, q)).map(async (b) => {
+    if (seen.has(b.name + b.sure)) return;
+    seen.add(b.name + b.sure);
+    for (const o of await box(shape, b.name)) {
+      if (!b.sure && !queries.some((x) => says(o.n, x))) continue;
+      out.set(o.f, o);
+      if (b.sure) sure.add(o.f);
+    }
+  }))));
+  return [...out.values()];
+}
+
 // ── Canlı siteler ──
 
 async function text(url) {
@@ -153,6 +188,14 @@ export const FIRST = {
   d: new Set('FOURK CRAFT SPSTUDIO SPIC CAT ALCHEMY HUB MORDEO WPCOM HDQ GAP ONE4 PEACE'.split(' ')),
 };
 
+/** Türk sitelerine ağırlık: onların bir resminden sonra ötekilerden iki resim gelir. */
+function shuffle(walls, shape) {
+  const own = shuffleBySite(walls.filter((o) => isTurk(o.s)), shape), rest = shuffleBySite(walls.filter((o) => !isTurk(o.s)), shape), out = [];
+  if (!own.length || !rest.length) return own.length ? own : rest;
+  for (let i = 0; i < own.length || i * 2 < rest.length; i++) { if (own[i]) out.push(own[i]); out.push(...rest.slice(i * 2, i * 2 + 2)); }
+  return out;
+}
+
 /** Sitelerden sırayla birer resim alarak karıştırır. */
 function shuffleBySite(walls, shape) {
   const by = Map.groupBy ? Map.groupBy(walls, (o) => o.s) : walls.reduce((m, o) => m.set(o.s, [...(m.get(o.s) ?? []), o]), new Map());
@@ -172,7 +215,7 @@ export class Feed {
 
   /** [t]: ekran, [near]: yakın oranlar da olsun mu, [site]: yalnız bir site, [color]: yalnız bir renk (renk.js'deki harf) */
   begin(t, near, site, color = '') {
-    return Object.assign(this, { t, near, site, color, blank: [], measured: 0, shape: t.wide ? 'y' : 'd', cut: false, queue: [], spare: [], ids: new Set(), names: new Map(), steps: null, asked: new Set() });
+    return Object.assign(this, { t, near, site, color, blank: [], measured: 0, shape: t.wide ? 'y' : 'd', cut: false, queue: [], spare: [], ids: new Set(), sure: new Set(), names: new Map(), steps: null, asked: new Set() });
   }
 
   /** Aynı resim iki sitede de varsa (adı aynıysa) bir kez gösterilir. */
@@ -187,9 +230,9 @@ export class Feed {
   /** Gelen resimleri eler, sıraya koyar. */
   take(found) {
     const { t, term, site, color } = this, groups = [[], [], []];
-    const names = [term, ...(this.also ?? [])], fits = (o) => names.some((q) => matches(o.n, q));
+    const names = [term, ...(this.also ?? [])], fits = (o) => names.some((q) => matches(o.n, q)) || this.sure.has(o.f) || (isTurk(o.s) && this.own.some((q) => says(o.n, q)));
     for (const raw of found) {
-      if (site && raw.s !== site) continue;
+      if (!from(site, raw.s)) continue;
       const o = expand(raw, t);
       if (!o?.w || !t.sharp(o.w, o.h) || !t.near(o.w, o.h) || this.ids.has(o.f) || unsafe(o.n)) continue;
       if (color && !(raw.c ?? '').includes(color)) { if (!raw.c && this.measured + this.blank.length < MEASURED) { this.ids.add(o.f); this.blank.push([raw, o]); } continue; }
@@ -201,7 +244,7 @@ export class Feed {
     }
     // Her sitenin ekrana tam oturan resimleri, kenarından kesileceklerden önce gelir.
     const exact = (o) => +t.same(o.w, o.h), strong = (o) => (color ? (o.raw ?? o).c.indexOf(color) : 0);
-    for (const g of groups) for (const o of shuffleBySite(g.sort((a, b) => exact(b) - exact(a) || strong(a) - strong(b)), this.shape)) (this.near || exact(o) ? this.queue : this.spare).push(o);
+    for (const g of groups) for (const o of shuffle(g.sort((a, b) => exact(b) - exact(a) || strong(a) - strong(b)), this.shape)) (this.near || exact(o) ? this.queue : this.spare).push(o);
   }
 
   /** Rengi bilinmeyenlerden bir bölümünü arkada ölçer, tutanları listeye alır; öteki listeler beklemez. */
@@ -220,9 +263,9 @@ export class Feed {
   async cutOut() {
     this.cut = true;
     const { t, term, site, color } = this, names = [term, ...(this.also ?? [])], topic = known(term) ?? known(this.label), seen = new Set(), out = [];
-    const all = [...(topic ? await topicFile('y', topic[0]) : []), ...(await byWords('y', term))];
+    const sure = new Set(), all = [...(await turkish('y', this.own, sure)), ...(topic ? await topicFile('y', topic[0]) : []), ...(await byWords('y', term))];
     for (const raw of all) {
-      if ((site && raw.s !== site) || sites[raw.s].kesme === 0 || (color && !(raw.c ?? '').includes(color)) || !names.some((q) => matches(raw.n, q)) || unsafe(raw.n)) continue;
+      if (!from(site, raw.s) || sites[raw.s].kesme === 0 || (color && !(raw.c ?? '').includes(color)) || !(sure.has(raw.f) || names.some((q) => matches(raw.n, q))) || unsafe(raw.n)) continue;
       const o = expand(raw, LAND);
       if (!o || o.h < 1600 || o.w < o.h || seen.has(o.f) || this.twin(o)) continue;
       seen.add(o.f);
@@ -236,7 +279,12 @@ export class Feed {
     this.term ??= await translate(this.label);
     const { term, shape, site, color } = this, topic = term === '' ? [''] : known(term) ?? known(this.label), steps = [];
     this.also = topic?.[2] ?? [];
-    if (topic) steps.push(async () => this.take(await topicFile(shape, topic[0])));
+    // Türk sitelerinde hem yazılan kelimeyle hem Türkçesi ve İngilizcesiyle aranır.
+    this.own = term ? [...new Set([this.label, topic?.[1], term, ...this.also].filter(Boolean).map((x) => slug(x).replaceAll('-', ' ')))].slice(0, 6) : [];
+    if (topic || term) steps.push(async () => {
+      const [own, all] = await Promise.all([term ? turkish(shape, this.own, this.sure) : [], topic ? topicFile(shape, topic[0]) : []]);
+      this.take([...own, ...all]);
+    });
     // Renk seçiliyken: "siyah" + "araba" → adında black car geçenler
     if (color) steps.push(async () => this.take(term ? (await byWords(shape, `${ENGLISH[color]} ${term}`)).filter((o) => matches(o.n, term)) : await topicFile(shape, ENGLISH[color])));
     if (term) steps.push(async () => {
@@ -248,8 +296,11 @@ export class Feed {
     const few = () => !this.t.wide && !this.cut && this.walls.length + this.queue.length + this.spare.length < FEW;
     if (term) steps.push(async () => { if (few()) await this.cutOut(); });
     // Tek site ya da tek renk gezilirken öteki konulardaki resimler de gelir.
-    if ((site || color) && !term) for (const [t] of konular.slice(1, 120)) steps.push(async () => this.take(await topicFile(shape, t)));
-    const open = readable().filter((s) => !site || s === site).map((s) => [s, 1]);
+    if (site && (site === TURK || sites[site]?.arsiv) && !term) {
+      const all = ((await boxNames(shape)) ?? []).filter((n) => site === TURK || (sites[site].arsiv.tur ? n.startsWith(site.toLowerCase() + '-') : true));
+      for (const n of all.sort((a, b) => luck(a) - luck(b)).slice(0, 400)) steps.push(async () => this.take(await box(shape, n)));
+    } else if ((site || color) && !term) for (const [t] of konular.slice(1, 120)) steps.push(async () => this.take(await topicFile(shape, t)));
+    const open = readable().filter((s) => from(site, s)).map((s) => [s, 1]);
     while (open.length) steps.push(this.ask(open.splice(0, 11)));
     return steps;
   }
@@ -308,7 +359,7 @@ export class Feed {
 export async function similar(wall, term, seen, t) {
   const shape = t.wide ? 'y' : 'd', words = keywords(wall.n).map(single).slice(0, 6), want = new Set(words.length ? words : keywords(term ?? '').map(single));
   if (!want.size) return [];
-  const pool = [...seen, ...(await byWords(shape, [...want].join(' '), 5))], done = new Set([id(wall)]), out = [];
+  const pool = [...seen, ...(await byWords(shape, [...want].join(' '), 5)), ...(isTurk(wall.s) ? (await Promise.all((await boxes(shape, wall.n, 4)).map((b) => box(shape, b.name)))).flat() : [])], done = new Set([id(wall)]), out = [];
   for (const raw of pool) {
     const o = expand(raw, t);
     if (!o?.w || !t.sharp(o.w, o.h) || !t.near(o.w, o.h) || unsafe(o.n)) continue;

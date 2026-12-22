@@ -5,8 +5,8 @@
  * Daha önce bakılmış resimler yeniden sorulmaz; o gün yanıt vermeyen sitenin eski resimleri durur.
  */
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from 'node:fs';
-import { reader, Target, keywords, matches, single, slug, pack, unpack, NOISE } from './motor.js';
-import { AGENT, sleep, hosts, polite, Refused, request, rules, allowed } from './ag.mjs';
+import { reader, keywords, matches, single, slug, pack, unpack, NOISE } from './motor.js';
+import { sleep, hosts, polite, Refused, request, rules, allowed, measure, SHAPES } from './ag.mjs';
 
 const arg = (name, value) => { const i = process.argv.indexOf('--' + name); return i < 0 ? value : process.argv[i + 1]; };
 const MINUTES = +arg('dakika', 20), TOPICS = +arg('konu', 1e9), ONLY = arg('site', ''), OUT = arg('veri', 'veri');
@@ -48,55 +48,8 @@ async function text(url, { follow = true } = {}) {
   return job;
 }
 
-/** Dosyanın yalnızca başını okuyup gerçek boyutunu öğrenir. */
-async function measure(url) {
-  if (!(await allowed(url))) return null;
-  return polite(new URL(url).host, 120, async () => {
-    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 15000);
-    try {
-      const r = await fetch(url, { signal: stop.signal, headers: { 'User-Agent': AGENT, Range: 'bytes=0-131071' } });
-      if (!r.ok) return null;
-      let head = new Uint8Array(0);
-      for await (const part of r.body) {
-        const next = new Uint8Array(head.length + part.length);
-        next.set(head); next.set(part, head.length);
-        head = next;
-        const size = dimensions(head);
-        if (size || head.length > 400000) return size;
-      }
-      return dimensions(head);
-    } catch { return null; } finally { clearTimeout(timer); stop.abort(); }
-  });
-}
-function dimensions(b) {
-  const v = new DataView(b.buffer, b.byteOffset, b.length);
-  if (b.length < 32) return null;
-  if (b[0] === 0x89 && b[1] === 0x50) return [v.getUint32(16), v.getUint32(20)];
-  if (b[0] === 0xff && b[1] === 0xd8) {
-    for (let i = 2; i + 9 < b.length;) {
-      if (b[i] !== 0xff) { i++; continue; }
-      const m = b[i + 1];
-      if (m === 0xff) { i++; continue; }
-      if (m >= 0xc0 && m <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(m)) return [v.getUint16(i + 7), v.getUint16(i + 5)];
-      i += 2 + (m === 0xd8 || (m >= 0xd0 && m <= 0xd7) ? 0 : v.getUint16(i + 2));
-    }
-    return null;
-  }
-  const tag = (i) => String.fromCharCode(...b.subarray(i, i + 4));
-  if (tag(0) === 'RIFF' && tag(8) === 'WEBP') {
-    if (tag(12) === 'VP8X') return [1 + (b[24] | (b[25] << 8) | (b[26] << 16)), 1 + (b[27] | (b[28] << 8) | (b[29] << 16))];
-    if (tag(12) === 'VP8 ') return [v.getUint16(26, true) & 0x3fff, v.getUint16(28, true) & 0x3fff];
-    if (tag(12) === 'VP8L') { const n = v.getUint32(21, true); return [1 + (n & 0x3fff), 1 + ((n >> 14) & 0x3fff)]; }
-  }
-  return null;
-}
-
 // ── Liste dosyaları ──
 
-const SHAPES = {
-  y: new Target(3840, 2160, [1900, 1000], [1.3, 2.25]),
-  d: new Target(1290, 2796, [1600, 900], [0.38, 0.78]),
-};
 const file = (shape, topic) => `${OUT}/${shape}/${slug(topic) || 'one-cikan'}.json`;
 const load = (path) => Object.fromEntries(Object.entries(read(path, {})).map(([s, g]) => [s, unpack(s, g)]));
 
@@ -104,7 +57,7 @@ const memory = new Map(), painted = new Map();
 const remember = (o, wide) => { if (o.c) painted.set(o.f, o.c); else if (painted.has(o.f)) o.c = painted.get(o.f); memory.set(`${o.s}|${wide}|${o.p}`, o); memory.set(`${o.s}|${wide}|${o.f}`, o); };
 for (const shape of Object.keys(SHAPES)) {
   mkdirSync(`${OUT}/${shape}`, { recursive: true });
-  for (const f of readdirSync(`${OUT}/${shape}`)) for (const all of Object.values(load(`${OUT}/${shape}/${f}`))) for (const o of all) remember(o, shape === 'y');
+  for (const f of readdirSync(`${OUT}/${shape}`).filter((x) => !x.startsWith('tr-'))) for (const all of Object.values(load(`${OUT}/${shape}/${f}`))) for (const o of all) remember(o, shape === 'y');
 }
 /** Site başına, her konunun en son sorulduğu gün; boş çıktıysa eksi. */
 const state = read(`${OUT}/durum.json`, { gun: {} });
@@ -190,7 +143,7 @@ function save() {
   writeFileSync(`${OUT}/durum.json`, JSON.stringify(state));
 }
 
-const ids = ONLY ? ONLY.split(',') : Object.keys(sites);
+const ids = (ONLY ? ONLY.split(',') : Object.keys(sites)).filter((id) => !sites[id].arsiv);
 const timer = setInterval(save, 240000);
 await Promise.race([Promise.all(ids.map((id) => scan(id))), sleep(deadline - Date.now() + 60000)]);
 clearInterval(timer);

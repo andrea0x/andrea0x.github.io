@@ -797,18 +797,9 @@
  "TR": {
   "ad": "Duvarkağıtları.com",
   "url": "https://xn--duvarkatlar-ztb8ue.com",
-  "kural": {
-   "host": "https://xn--duvarkatlar-ztb8ue.com",
-   "lang": "tr",
-   "topics": "TR",
-   "measure": true,
-   "search": "/{t}",
-   "front": "/doga",
-   "card": "data-title=\"(?<title>[^\"]*)\"> ?<a href=\"(?<link>[^\"]+\\.html)\"(?:(?!</a>).)*?(?<thumb>https://[^\" ]+/images/high/[^\" ]+\\.webp) 900w(?:(?!</a>).)*?width=\"(?<w>\\d+)\" height=\"(?<h>\\d+)\"",
-   "file": [
-    "/high/(.*)\\.webp$",
-    "/hd/$1.jpg"
-   ]
+  "turk": 1,
+  "arsiv": {
+   "sayfa": 1
   }
  },
  "TAPEC": {
@@ -994,6 +985,92 @@
     "thumbnails/(.*)_th\\.jpg$",
     "$1.jpg"
    ]
+  }
+ },
+ "TS61": {
+  "ad": "Trabzonspor Wallpaper",
+  "url": "https://trabzonsporwallpaper.blogspot.com",
+  "turk": 1,
+  "arsiv": {
+   "tur": "blog",
+   "host": "https://trabzonsporwallpaper.blogspot.com",
+   "ek": "Trabzonspor",
+   "sil": "trabzonsporwallpaper\\.blogspot\\.com"
+  }
+ },
+ "BAYRAK": {
+  "ad": "Türk Bayrakları",
+  "url": "https://turkbayraklari.com",
+  "turk": 1,
+  "arsiv": {
+   "tur": "wp",
+   "host": "https://turkbayraklari.com"
+  }
+ },
+ "TAM35": {
+  "ad": "Tam35",
+  "url": "https://tam35.blogspot.com",
+  "turk": 1,
+  "arsiv": {
+   "tur": "blog",
+   "host": "https://tam35.blogspot.com",
+   "atla": "gif|kapa[kğ]|uygulama|radyo|yöntem",
+   "sil": "tam35\\.blogspot\\.com",
+   "etiket": [
+    "Mobil Bayrak",
+    "Atatürk Mobil",
+    "Göztepe Mobil",
+    "Wallpaper",
+    "Duvar Kağıdı",
+    "Masaüstü",
+    "HD-Foto",
+    "Manzara",
+    "Türk Bayrağı",
+    "Atatürk",
+    "izmirfoto",
+    "Bayrak"
+   ]
+  }
+ },
+ "HDINDIR": {
+  "ad": "HD Duvar Kağıdı",
+  "url": "https://hdwallpaper-indir.blogspot.com",
+  "turk": 1,
+  "arsiv": {
+   "tur": "blog",
+   "host": "https://hdwallpaper-indir.blogspot.com",
+   "dosya": 1
+  }
+ },
+ "DEPO": {
+  "ad": "Wallpaper Depo",
+  "url": "https://wallpaperdepo.blogspot.com",
+  "turk": 1,
+  "arsiv": {
+   "tur": "blog",
+   "host": "https://wallpaperdepo.blogspot.com",
+   "sil": "wallpaperdepo|wpdepo"
+  }
+ },
+ "HD20": {
+  "ad": "HD Wallpapers TR",
+  "url": "https://20hdwallpapers13.blogspot.com",
+  "turk": 1,
+  "arsiv": {
+   "tur": "blog",
+   "host": "https://20hdwallpapers13.blogspot.com",
+   "atla": "kapak"
+  }
+ },
+ "FB07": {
+  "ad": "Fenerbahçe Duvar Kağıtları",
+  "url": "https://aykutkocamanwallpapers.blogspot.com",
+  "turk": 1,
+  "arsiv": {
+   "tur": "blog",
+   "host": "https://aykutkocamanwallpapers.blogspot.com",
+   "ek": "Fenerbahçe",
+   "atla": "video|basın|izle|haber|kapak"
   }
  }
 }

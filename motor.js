@@ -55,6 +55,24 @@ export function matches(name, query) {
   return tokens(query).filter((w) => !NOISE.has(w)).every((w) => have.has(w));
 }
 
+const ENDINGS = '(?:lar|ler)?(?:i|u|si|su|in|un|nin|nun|a|e|ya|ye|na|ne|yi|yu|ni|nu|da|de|ta|te|dan|den|tan|ten|nda|nde|ndan|nden|li|lu|la|le|yla|yle|daki|deki|taki|teki|ndaki|ndeki|ari|eri|lari|leri|larin|lerin|larda|lerde)?';
+/** Türkçe kelime, ekleriyle: "kurt" → kurt, kurtlar, kurdun; adres harfleriyle yazılmış ada bakılır. */
+export function rooted(word) {
+  const w = slug(word), soft = { t: 'd', k: 'g', p: 'b', c: 'c' }[w.at(-1)];
+  return new RegExp(w.length < 3 ? `^${w}(?:l[ae]r[iu]?)?$` : `^(?:${w}${ENDINGS}${soft && w.length > 3 ? `|${w.slice(0, -1)}${soft}(?:i|u|in|un|a|e)` : ''})$`);
+}
+/** Aramanın resmi anlatan kelimeleri: "beşiktaş duvar kağıdı" → besiktas */
+export function plainWords(query) {
+  const all = slug(query).split('-').filter((w) => w && !NOISE.has(w)), own = all.filter((w) => !EXTRA.has(w));
+  return own.length ? own : all;
+}
+/** Türkçe aramanın her kelimesi (ekli de olsa) adda geçiyor mu? */
+export function says(name, query) {
+  // "Samsung Galaxy A50" telefonun adı, galaksi resmi değil.
+  const have = slug(name).replace(/(?:samsung-)?galaxy-\w*\d\w*|samsung-galaxy/g, '').split('-'), want = plainWords(query);
+  return want.length > 0 && want.every((w) => { const re = rooted(w); return have.some((x) => re.test(x)); });
+}
+
 const UNSAFE = new RegExp('\\b(nude|naked|bikinis?|lingerie|sexy?|sexiest|hentai|ecchi|porn\\w*|xxx|nsfw|boobs?|busty|topless|playboy|erotic|butts?|ass|underwear|thongs?|swimsuits?' +
   '|(hot|hottest|car|bike|fitness) (girls?|babes?|women|models?)|babes?)\\b', 'i');
 /** Adı sakıncalı olan resimler hiçbir siteden alınmaz. */
@@ -670,7 +688,7 @@ export function reader({ text, measure, known = () => null, topics = async () =>
 /** Boşlukları ve HTML harflerini düzeltilmiş ad */
 const tidy = (n) => plain(n).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
 
-const EXTRA = new Set('hd 4k 8k duvar kagidi kagitlari resimleri arka plan'.split(' '));
+const EXTRA = new Set('hd 4k 8k duvar kagidi kagitlari resim resmi resimleri arka plan'.split(' '));
 /** Sitenin konu listesinden aranan bütün kelimeleri taşıyanlar; en sade olanı önde. */
 export function pick(names, query) {
   const words = slug(query).split('-').filter(Boolean).map((w) => new RegExp(`(?:^|-)${single(w)}(?:s|es|lar|ler|lari|leri|i|u|si|su|li|lu)?(?:-|$)`));

@@ -1,7 +1,7 @@
 /** Duvar: keşfet sayfası, listeler ve sayfanın iskeleti */
 import { $, h, icon, say, cover, firstOf, sized, title, badge, siteName, heart, cuttable, depth } from './arac.js';
 import { S, SELF, DEVICES, SCREENS, ACCENTS, target, near, restore } from './durum.js';
-import { Feed, FIRST, start, sites, konular, keep, id } from './arama.js';
+import { Feed, FIRST, start, sites, siteTitle, konular, keep, id } from './arama.js';
 import { slug } from './motor.js';
 import { COLORS } from './renk.js';
 import { backdrop } from './sahne.js';
@@ -206,7 +206,7 @@ function foot(feeds, busy, empty) {
   ].filter(Boolean);
   $('son').replaceChildren(...[
     busy && !empty && h('div.donen', { role: 'progressbar', 'aria-label': 'Yükleniyor' }),
-    ...(offline ? [h('p', null, 'İnternet bağlantısı yok.')] : none.map((f) => h('p', null, S.color ? `“${f.label}” için ${lower(COLORS[S.color][0])} resim bulunamadı.` : S.site ? `“${f.label}” ${sites[S.site]?.ad ?? 'bu site'} listesinde yok. Bütün sitelerde aramayı dene.` : `“${f.label}” için bu ekrana uygun sonuç yok. Başka bir kelime dene.`))),
+    ...(offline ? [h('p', null, 'İnternet bağlantısı yok.')] : none.map((f) => h('p', null, S.color ? `“${f.label}” için ${lower(COLORS[S.color][0])} resim bulunamadı.` : S.site ? `“${f.label}” ${siteTitle(S.site) ?? 'bu site'} listesinde yok. Bütün sitelerde aramayı dene.` : `“${f.label}” için bu ekrana uygun sonuç yok. Başka bir kelime dene.`))),
     none.length ? (S.color && !offline ? h('button.dugme', { onclick: () => { S.color = ''; restart(); } }, 'Bütün renklerde ara') : S.site && !offline ? h('button.dugme', { onclick: () => { S.site = ''; restart(); } }, 'Bütün sitelerde ara') : h('button.dugme', { onclick: restart }, 'Tekrar dene')) : null,
     notes.length && !busy && h('p.soluk', null, notes.join(' ')),
   ].filter(Boolean));
@@ -269,7 +269,7 @@ function chips() {
   if (!fresh(box, S.site, S.color, near(), CATEGORIES.indexOf(S.category), Object.keys(sites).length)) return;
   const chip = (on, label, name, color, onclick, ...more) => h('button.cip', { ...pressed(on), onclick, ...(color && { '--renk': color }) }, icon(name, 19), label, ...more);
   box.replaceChildren(
-    chip(S.site, sites[S.site]?.ad ?? `${Object.keys(sites).length} site`, 'site', '', chooseSite, icon('asagi', 18)),
+    chip(S.site, siteTitle(S.site) ?? `${Object.keys(sites).length} site`, 'site', '', chooseSite, icon('asagi', 18)),
     chip(near(), 'Yakın oranlar', near() ? 'tamam' : 'oran', '', () => { near(!near()); restart(); }), 
     chip(S.color, S.color ? COLORS[S.color][0] : 'Renk', 'renk', '', chooseColor, S.color ? h('i.nokta', { '--nokta': COLORS[S.color][1] }) : icon('asagi', 18)), h('i.ayrac'),
     ...CATEGORIES.map((c) => chip(S.category === c, c[0], c[2], c[3], () => pick(c))));

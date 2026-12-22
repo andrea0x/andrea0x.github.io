@@ -16,7 +16,7 @@ concurrency:
 jobs:
   tara:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 110
     env:
       GH_TOKEN: ${{ github.token }}
       DAKIKA: ${{ inputs.dakika || '25' }}
@@ -35,6 +35,10 @@ jobs:
           fi
       - name: Yeni resimleri listele
         run: node tara.mjs --dakika "$DAKIKA"
+      - name: Türk sitelerinin arşivini sürdür
+        # Olmazsa eski arşiv durur.
+        continue-on-error: true
+        run: node arsiv.mjs --dakika "$DAKIKA"
       - name: Yeni resimlerin renklerine bak
         # Renkler bulunamazsa liste yine de kaydedilir.
         continue-on-error: true

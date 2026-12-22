@@ -22,12 +22,13 @@ const SMALL = {
   BAT: (f) => f.replace('/img/', '/thumb/'), ACCESS: (f) => f.replace('/full/', '/thumb/'), DOG: (f) => f.replace('/large/', '/small/'),
   TAG: (f) => f.replace('/full/', '/middle/'), GETW: (f) => f.replace('/full/', '/small-retina/'), SU: (f) => f.replace(/-\d+x\d+(\.\w+)$/, '-400x250$1'),
 };
-const small = (o, tall) => (o.s === 'CRAFT' ? o.t.replace('{T}', tall ? '168x300' : '300x168') : o.t || SMALL[o.s]?.(o.f) || '');
+const small = (o, tall) => (o.s === 'TR' ? o.t.replace('/high/', '/thumbnail/') : o.t.includes('/w640/') ? o.t.replace('/w640/', '/w200/') : usual(o, tall));
+const usual = (o, tall) => (o.s === 'CRAFT' ? o.t.replace('{T}', tall ? '168x300' : '300x168') : o.t || SMALL[o.s]?.(o.f) || '');
 
 // Siteye göre bakılacaklar; öndeki konular önce
 const order = JSON.parse(readFileSync('konular.json', 'utf8')).map((k) => k[0]);
 const names = [...new Set(order.map((t) => (slug(t) || 'one-cikan') + '.json'))], found = new Map(), queue = new Map();
-const paths = ['d', 'y'].flatMap((d) => { const have = new Set(readdirSync(`${OUT}/${d}`)); return names.filter((n) => have.has(n)).map((n) => `${OUT}/${d}/${n}`); });
+const paths = ['d', 'y'].flatMap((d) => { const have = new Set(readdirSync(`${OUT}/${d}`)); return [...names.filter((n) => have.has(n)), ...[...have].filter((n) => n.startsWith('tr-'))].map((n) => `${OUT}/${d}/${n}`); });
 const read = (path) => Object.entries(JSON.parse(readFileSync(path, 'utf8'))).map(([s, g]) => [s, unpack(s, g)]);
 const waiting = new Map();
 for (const path of paths) for (const [s, walls] of read(path)) for (const o of walls) {
