@@ -1,13 +1,15 @@
 # Duvar
 
-Telefon, tablet ve bilgisayar için duvar kâğıdı sitesi. Aradığın kelimeyi (Türkçe yazsan da) 80'den fazla duvar kâğıdı sitesinde birden arar, ekranının oranındaki resimleri gösterir, tam ekranına göre kırpıp indirir.
+Telefon, tablet ve bilgisayar için duvar kâğıdı sitesi. Aradığın kelimeyi (Türkçe yazsan da) 350'den fazla duvar kâğıdı sitesinde ve koleksiyonunda birden arar, ekranının oranındaki resimleri gösterir, tam ekranına göre kırpıp indirir.
+
+“Kendi resmin” ile telefondaki ya da bilgisayardaki bir resim de (örneğin Pinterest'ten kaydedilen) aynı şekilde kırpılır; resim tarayıcıdan çıkmaz.
 
 ## Nasıl çalışıyor
 
 - `index.html`, `stil.css` ve `*.js`: sayfanın kendisi. Derleme yok; dosyalar olduğu gibi yayımlanır.
 - `siteler.json`: sitelerin adı, adresi ve sayfalarının nasıl okunacağı. `motor.js` bu kurallarla resimleri bulur.
 - `tara.mjs`: her gece (`.github/workflows/liste.yml`) sitelerin yeni resimlerini konu konu listeler. Yalnızca adres ve ad kaydeder, resim kopyalamaz. `robots.txt` kurallarına uyar, her sitenin sayfasına saniyede en çok bir istek gönderir.
-- `depo.mjs`: WordPress, Blogger ve site haritası olan duvar kâğıdı sitelerini aynı kurallarla gezer; her sitenin listesi kendi dosyasında durur (`depo/`), `--dagit` bunları konulara dağıtır.
+- `depo.mjs`: WordPress, Blogger ve site haritası olan duvar kâğıdı sitelerini, bir de GitHub'daki açık duvar kâğıdı koleksiyonlarını aynı kurallarla gezer; her sitenin listesi kendi dosyasında durur (`depo/`), `--dagit` bunları konulara dağıtır.
 - `dizin.mjs`: hangi kelimenin hangi konularda geçtiğini yazar (arama bunu kullanır).
 - `discord.js`: Discord bölümü. Profil ve sunucu banner'ı, avatar, davet arka planı; resim tarayıcıda kesilir, hiçbir yere yüklenmez.
 - `arsiv.mjs`: Türk sitelerinin (Duvarkağıtları.com ve Türkçe duvar kâğıdı blogları) bütün resimlerini Türkçe adları ve kendi konularıyla ayrı bir arşive yazar (`veri/{y,d}/tr-*.json`, `veri/turk.json`). Her gece kaldığı yerden sürer; aramalarda bu sitelere ağırlık verilir.

@@ -1,5 +1,5 @@
 /** Discord bölümü: banner ve avatar ölçüleri, Discord'daki gibi önizleme, yerini ayarlayıp kesme */
-import { h, title, cover, cuttable } from './arac.js';
+import { h, title, cover, cuttable, bytes } from './arac.js';
 import { sites, keep } from './arama.js';
 import { slug, Target, shrink, moves } from './motor.js';
 
@@ -70,10 +70,9 @@ async function source(o) {
       await img.decode();
       return [img, img.naturalWidth, img.naturalHeight];
     }
-    if (sites[o.s]?.dosya) {
-      const r = await fetch(o.f, { referrerPolicy: 'no-referrer' });
-      if (!r.ok) throw new Error(r.status);
-      const img = await createImageBitmap(await r.blob());
+    const own = await bytes(o);
+    if (own) {
+      const img = await createImageBitmap(own);
       return [img, img.width, img.height];
     }
   } catch { /* aşağıda null */ }

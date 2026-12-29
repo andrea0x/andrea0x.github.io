@@ -1,5 +1,5 @@
 /** Açılan resim: bu ekrana göre kırpılmış önizleme, kaydetme, benzer resimler */
-import { $, h, icon, say, layer, back, title, badge, siteName, cuttable, sized, cover, firstOf, heart, link } from './arac.js';
+import { $, h, icon, say, layer, back, title, badge, siteName, cuttable, bytes, sized, cover, firstOf, heart, link } from './arac.js';
 import { S, SELF, IOS, target } from './durum.js';
 import { sites, similar } from './arama.js';
 import { slug } from './motor.js';
@@ -51,10 +51,9 @@ async function prepare(o, t, img) {
       if (!r.ok) throw new Error(r.status);
       return file(await r.blob());
     }
-    if (sites[o.s]?.dosya) {
-      const r = await fetch(o.f, { referrerPolicy: 'no-referrer' });
-      if (!r.ok) throw new Error(r.status);
-      const picture = await createImageBitmap(await r.blob()), canvas = h('canvas', { width: w, height: hh });
+    const own = await bytes(o);
+    if (own) {
+      const picture = await createImageBitmap(own), canvas = h('canvas', { width: w, height: hh });
       const k = Math.max(w / picture.width, hh / picture.height), sw = w / k, sh = hh / k;
       canvas.getContext('2d').drawImage(picture, (picture.width - sw) / 2, (picture.height - sh) / 2, sw, sh, 0, 0, w, hh);
       picture.close();
@@ -121,7 +120,7 @@ function draw() {
   const [w, hh] = cut(o, t), ready = own ? own.ready : prepare(o, t, full), again = (k) => { top.kind = k; draw(); };
   const main = h('button.dugme.esas', { onclick: () => (own ? save(o, own.file(), main, placeOf(kind)) : save(o, ready, main)) }, icon('indir', 21), IOS ? 'Fotoğraflara kaydet' : o.gif ? 'GIF olarak indir' : `İndir · ${own ? t.kes.join('×') : `${w}×${hh}`}`);
   const direct = h('a.dugme.esas', { href: link(o.f), target: '_blank', rel: 'noopener noreferrer', onclick: () => say(SELF === 'masaustu' ? 'Açılan resme sağ tıkla → Resmi farklı kaydet' : 'Açılan resme basılı tut → Fotoğraflara Kaydet', 6000) }, icon('ac', 20), 'Resmi aç ve kaydet');
-  const known = cuttable(o) || sites[o.s]?.dosya;
+  const known = cuttable(o) || o.own || sites[o.s]?.dosya;
   ready.then((file) => { if (!file && mine === turn) main.replaceWith(direct); });
   const strip = h('div.serit', null, Array.from({ length: 8 }, () => h('button', { disabled: true })));
   strip.childNodes.forEach((x) => { x.style.width = `${Math.round(kind ? 84 * t.kes[0] / t.kes[1] : 104 * t.w / t.h)}px`; });
@@ -136,20 +135,21 @@ function draw() {
   box.replaceChildren(
     firstOf(h('img.bulut', { alt: '' }), sized(o, 64)), frame,
     h('div.yanlar.kumanda', null, at > 0 ? dark('geri', 'Önceki', () => step(-1)) : h('i'), at >= 0 && at < list.length - 1 ? dark('ileri', 'Sonraki', () => step(1)) : h('i')),
-    h('div.onust.kumanda', null, dark('geri', 'Geri', () => back()), h('div.itici'), heart(o), dark('kapat', 'Listeye dön', () => back(stack.length))),
+    h('div.onust.kumanda', null, dark('geri', 'Geri', () => back()), h('div.itici'), !o.own && heart(o), dark('kapat', 'Listeye dön', () => back(stack.length))),
     h('div.onalt.kumanda', null,
-      h('h2', null, title(o) || (o.gif ? 'Adsız GIF' : 'Adsız duvar kâğıdı')),
+      h('h2', null, title(o) || (o.own ? 'Kendi resmin' : o.gif ? 'Adsız GIF' : 'Adsız duvar kâğıdı')),
       h('p', null, kind ? `${KINDS[kind].ad} · ${(o.gif ? KINDS[kind].gif : KINDS[kind]).not} · ${siteName(o)}` : `${badge(o)} · ${o.w}×${o.h} · ${siteName(o)}`),
       own && h('div.isler.turu', null, h('div.dtur', null, Object.entries(KINDS).filter(([, x]) => !o.gif || x.gif).map(([k, x]) => h('button', { 'aria-pressed': k === kind, onclick: () => { if (k !== kind) again(k); } }, x.kisa))), h('label.dyakin', null, icon('ara', 18), own.slider)),
       h('div.isler', null, known ? main : direct,
         known && !kind && h('button.dugme.saydam', { onclick: () => openWall(o, order, S.kind) }, 'Discord’da kullan'),
-        h('a.dugme.saydam', { href: link(o.r || o.f), target: '_blank', rel: 'noopener noreferrer' }, 'Orijinali aç'),
+        !o.own && h('a.dugme.saydam', { href: link(o.r || o.f), target: '_blank', rel: 'noopener noreferrer' }, 'Orijinali aç'),
         link(o.p) && h('a.dugme.saydam', { href: link(o.p), target: '_blank', rel: 'noopener noreferrer' }, 'Sitede aç'),
-        !o.gif && h('button.dugme.saydam', { onclick: () => { wear(o); say('Duvar’ın arka planı bu resim oldu.'); } }, 'Arka plan yap')),
+        !o.gif && !o.own && h('button.dugme.saydam', { onclick: () => { wear(o); say('Duvar’ın arka planı bu resim oldu.'); } }, 'Arka plan yap')),
       alike));
   fit();
   if (!hinted) { hinted = true; box.append(h('div.ipucu', null, kind ? 'Resmi kaydırarak yerini ayarla' : S.device.tur === 'masaustu' ? 'Düğmeleri gizlemek için resme dokun' : 'Kilit ekranında görmek için resme dokun')); }
 
+  if (o.own) return alike.remove();
   similar(o, S.feeds[0]?.term, list, t).then((found) => {
     const walls = found.filter((x) => !x.bad);
     if (mine !== turn) return;

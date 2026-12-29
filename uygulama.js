@@ -302,7 +302,8 @@ function tags() {
   box.replaceChildren(...S.feeds.map((f) => h('span.cip.arama', pressed(!S.focus || S.focus === f),
     h('button', { onclick: () => { if (S.feeds.length > 1) { S.focus = S.focus === f ? null : f; scrollTo(0, 0); draw(); load(); } } }, h('b', null, f.label), f.term && lower(f.term) !== lower(f.label) && h('span.ing', null, ` + ${f.term}`)),
     h('button.sil', { 'aria-label': `${f.label} aramasını sil`, onclick: () => { const rest = S.feeds.filter((x) => x !== f); if (rest.length) show(rest); else pick(top()); } }, icon('kapat', 18)))),
-  h('a.yazi', { href: `https://www.pinterest.com/search/pins/?q=${encodeURIComponent(words + ' wallpaper')}`, target: '_blank', rel: 'noopener noreferrer' }, icon('ac', 17), 'Pinterest’te aç'));
+  h('a.yazi', { href: `https://www.pinterest.com/search/pins/?q=${encodeURIComponent(words + ' wallpaper')}`, target: '_blank', rel: 'noopener noreferrer' }, icon('ac', 17), 'Pinterest’te aç'),
+    h('button.yazi', { onclick: () => chooser.click() }, icon('resimekle', 17), 'Pinterest’ten kaydettiğini aç'));
 }
 
 function pick(c) { show([new Feed(c[0], c[1])], c); }
@@ -315,10 +316,33 @@ function chips() {
   box.replaceChildren(...(moving() ? [] : [
     chip(S.site, siteTitle(S.site) ?? `${Object.keys(sites).length} site`, 'site', chooseSite, icon('asagi', 18)),
     S.discord ? '' : chip(near(), 'Yakın oranlar', near() ? 'tamam' : 'oran', () => { near(!near()); restart(); }), 
-    chip(S.color, S.color ? COLORS[S.color][0] : 'Renk', 'renk', chooseColor, S.color ? h('i.nokta', { '--nokta': COLORS[S.color][1] }) : icon('asagi', 18)), h('i.ayrac')]),
+    chip(S.color, S.color ? COLORS[S.color][0] : 'Renk', 'renk', chooseColor, S.color ? h('i.nokta', { '--nokta': COLORS[S.color][1] }) : icon('asagi', 18)),
+    chip(false, 'Kendi resmin', 'resimekle', () => chooser.click()), h('i.ayrac')]),
     ...cats().map((c) => chip(S.category === c, c[0], c[2], () => pick(c))));
   box.scrollLeft = at;
 }
+
+// ── Kendi resmin ──
+
+/** Telefondaki ya da bilgisayardaki bir resmi (Pinterest'ten kaydedilen de olur) öteki resimler gibi açar. Resim hiçbir yere gönderilmez. */
+let mine = '';
+async function openOwn(file) {
+  if (!file) return;
+  try {
+    const p = await createImageBitmap(file), w = p.width, hh = p.height;
+    p.close();
+    URL.revokeObjectURL(mine);
+    mine = URL.createObjectURL(file);
+    openWall({ s: 'KENDI', ad: SELF === 'masaustu' ? 'Bilgisayarından' : 'Fotoğraflarından', n: '', t: mine, f: mine, r: '', p: '', w, h: hh, own: file }, () => [], S.discord || null);
+  } catch { say('Bu dosya açılamadı. JPG, PNG ya da WebP bir resim seç.', 5000); }
+}
+const chooser = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: () => { openOwn(chooser.files[0]); chooser.value = ''; } });
+document.body.append(chooser);
+// Bilgisayarda kopyalanan resim yapıştırılabilir, sürüklenip bırakılabilir.
+const pictureOf = (list) => [...(list ?? [])].find((x) => x.type.startsWith('image/'));
+addEventListener('paste', (e) => { const f = pictureOf(e.clipboardData?.files); if (f && !depth()) { e.preventDefault(); openOwn(f); } });
+addEventListener('dragover', (e) => { if ([...(e.dataTransfer?.types ?? [])].includes('Files')) e.preventDefault(); });
+addEventListener('drop', (e) => { if (!e.dataTransfer?.files.length) return; e.preventDefault(); if (!depth()) openOwn(pictureOf(e.dataTransfer.files)); });
 
 // ── Öne çıkanların başındaki büyük resimler ──
 

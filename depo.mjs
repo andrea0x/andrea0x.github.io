@@ -2,12 +2,15 @@
  * Depolar: elle kural yazılmamış duvar kâğıdı sitelerinin resimlerini toplar.
  *   node depo.mjs [--dakika 20] [--veri klasör] [--site HATTER,QING] [--sayfa 40]   siteleri gezer → veri/depo/{y,d}/site.json
  *   node depo.mjs --dagit [--veri klasör]                                            toplananları konu listelerine dağıtır
- * siteler.json'daki "depo" alanı: { tur: 'wp' (WordPress resim listesi) | 'blog' (Blogger yazıları) | 'harita' (site haritası), host }
+ * siteler.json'daki "depo" alanı: { tur: 'wp' (WordPress resim listesi) | 'blog' (Blogger yazıları) | 'harita' (site haritası) | 'git' (GitHub koleksiyonu), host }
+ * 'git' türü: GitHub'daki duvar kâğıdı koleksiyonu; dosyaların listesi depodan, boyutları dosyaların başından okunur. "yok": alınmayacak yollar.
  * "harita" türünde resim sayfalarındaki asıl dosya, en büyük resmi verenin sayfanın neresinde durduğu öğrenilerek bulunur.
  * Aynı siteye sırayla ve aralıklı gidilir, robots.txt'nin kapattığı sayfalara girilmez. Her gece kaldığı yerden sürer.
  */
-import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, unlinkSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync, existsSync, readdirSync, unlinkSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
+import { execFile } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import { slug, plain, unsafe, keywords, matches, pack, unpack, join, NOISE } from './motor.js';
 import { sleep, polite, request, rules, allowed, measure, SHAPES } from './ag.mjs';
 
@@ -60,13 +63,14 @@ const tail = (url) => { let s = url.split(/[?#]/)[0].replace(/\/+$/, '').split('
 
 /** Bir sitenin bulunanları; [add] yeni ve ekrana uygunsa ekler. */
 function shelf(id) {
-  const all = { y: stored('y', id), d: stored('d', id) }, have = new Set([...all.y, ...all.d].map((o) => o.f)), pages = new Set([...all.y, ...all.d].map((o) => o.p));
+  // Imgur kapakları küçülten servise kapalı: oradaki dosyaların kapağı açılmıyor.
+  const closed = (o) => o.f.startsWith('https://i.imgur.com/'), all = { y: stored('y', id).filter((o) => !closed(o)), d: stored('d', id).filter((o) => !closed(o)) }, have = new Set([...all.y, ...all.d].map((o) => o.f)), pages = new Set([...all.y, ...all.d].map((o) => o.p));
   let fresh = 0;
   return {
     all, have, pages, get size() { return have.size; }, get fresh() { return fresh; },
     add(o) {
       const shape = shapeOf(o.w, o.h);
-      if (!shape || have.has(o.f) || unsafe(`${o.n} ${tail(o.f)} ${tail(o.p)}`)) return false;
+      if (!shape || closed(o) || have.has(o.f) || unsafe(`${o.n} ${tail(o.f)} ${tail(o.p)}`)) return false;
       have.add(o.f); pages.add(o.p); all[shape].push({ s: id, t: '', r: '', z: 0, ...o }); fresh++;
       return true;
     },
@@ -120,6 +124,63 @@ async function blog(id, rule, st, box) {
     await Promise.all(found.filter((x) => x.n).map(async (x) => { const s = x.w && x.h ? [x.w, x.h] : await measure(x.f, 60, 'blog:' + id); if (s) box.add({ ...x, w: s[0], h: s[1] }); }));
     st.derin = at + 50;
   }
+  return n;
+}
+
+/** Depolarda resim olmayan ya da küçük kopyaların durduğu yerler ile alınmayacak klasörler */
+/** Etiketlerle adlandırılmış dosyalarda uygunsuz olabilecek insan ve anime çizimleri baştan atlanır. */
+const PEOPLE = /(?:^|[-_ .])(?:barefoot|feet|foot|legs?|thighs?|skirts?|stockings?|cleavage|breasts?|chest|swimwear|swimming|midriff|navel|belly|bare|maid|bed|blush\w*|bondage|panties|leotard|bunny_?girl|1girls?|\d?girls?|waifus?|wom[ae]n|shorts?|tail_?girl|lying|miniskirt|bodysuit|catgirl|cosplay|model)(?=[-_ .]|$)/i;
+const SKIP = /(?:^|\/)(?:[^/]*(?:thumb|preview|compress|optimi[sz]ed|screenshot|\.themes|low.?res|xcassets|favicon|nsfw|ecchi|hentai|waifu|lewd|girls?\b)[^/]*|icons?|logos?|assets\/icons?|src|docs?|test\w*|memes?|small|android|tiles?)\//i;
+/** Dosya adında resmi anlatmayan parçalar: sıra numarası, sitelerin verdiği kod, çekenin adı */
+const CODES = /\b(?:wallpaperflare(?: com)?|uhdpaper(?: com)?|pxfuel|imgur|\w*unsplash|\w*wallhaven|\w*pexels|ign|upscaled?|thumbnail|wallpapers?|walls?|desktop|mobile|phone|fhd|hd|uhd|\dk|\d+p|\d{3,5} ?x ?\d{3,5}|\d+)\b/gi;
+const git = (...a) => new Promise((ok, no) => execFile('git', a, { maxBuffer: 1e8, timeout: 120000, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } }, (e, out) => (e ? no(new Error('depo okunamadı')) : ok(out))));
+const treeOf = async (rule) => {
+  const dir = mkdtempSync(tmpdir() + '/depo-');
+  try {
+    await git('clone', '-q', '--depth', '1', '--filter=blob:none', '--no-checkout', rule.host, dir);
+    const no = rule.yok && new RegExp(rule.yok, 'i');
+    return (await git('-C', dir, 'ls-tree', '-r', '-z', 'HEAD')).split('\0').map((l) => /^100\d+ blob (\w+)\t([\s\S]+)$/.exec(l)).filter((m) => m && /\.(?:jpe?g|png|webp)$/i.test(m[2]) && !SKIP.test(m[2]) && !PEOPLE.test(m[2].split('/').pop()) && !no?.test(m[2])).map((m) => ({ sha: m[1], path: m[2] }));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+};
+/** Bütün koleksiyonların listesi bir kez okunur; birden çok depoda duran dosya yalnız ilkine yazılır. */
+let trees;
+const collections = () => (trees ??= (async () => {
+  const ids = Object.keys(sites).filter((id) => sites[id].depo?.tur === 'git'), out = {}, seen = new Set();
+  for (let i = 0; i < ids.length; i += 6) await Promise.all(ids.slice(i, i + 6).map(async (id) => { out[id] = await treeOf(sites[id].depo).catch(() => null); }));
+  for (const id of ids) if (out[id]) out[id] = out[id].filter(({ sha }) => !seen.has(sha) && seen.add(sha));
+  return out;
+})());
+/** Klasör ve dosya adından resmin adı; ikisi de bir şey anlatmıyorsa boş */
+function titled(path) {
+  const parts = path.replace(/\.\w+$/, '').split('/').map((x) => x.replace(/[-_.()[\]&+]+/g, ' ').replace(/(?<=\p{Ll})(?=\p{Lu}\p{Ll})/gu, ' ')), file = parts.pop();
+  const say = (x) => tidy(x.replace(CODES, ' ').replace(/\b(?=\w*\d)(?=\w*[a-z])\w{6,}\b/gi, ' ').replace(/(?<!\p{L})\p{L}(?!\p{L})/gu, ' '));
+  // Unsplash dosyalarının adı resmi değil çekeni söyler.
+  const own = /unsplash|pexels/i.test(file) ? '' : say(file), folder = parts.map(say).filter((x) => useful(x) && !/^(?:images?|misc|others?|all|random|uncategorized|unsorted|unthemed|favou?rites|backgrounds?|main|data|files|imgur|general|cool)$/i.test(x)).at(-1) ?? '';
+  const name = useful(own) ? own : '';
+  return (name && folder && !name.toLowerCase().includes(folder.toLowerCase()) ? `${name} · ${folder}` : name || folder).slice(0, 110);
+}
+async function gitRepo(id, rule, st, box) {
+  const files = (await collections())[id], repo = new URL(rule.host).pathname, no = new Set(st.yok ?? []);
+  if (!files) throw new Error('depo okunamadı');
+  const at = (path) => path.split('/').map(encodeURIComponent).join('/'), raw = (path) => `https://raw.githubusercontent.com${repo}/HEAD/${at(path)}`;
+  // Depodan silinmiş resimler listeden de çıkar.
+  const live = new Set(files.map((x) => raw(x.path)));
+  for (const s of Object.keys(box.all)) box.all[s] = box.all[s].filter((o) => live.has(o.f));
+  const todo = files.map((x) => ({ ...x, f: raw(x.path), n: titled(x.path), k: hash(x.path) })).filter((x) => x.n && !box.have.has(x.f) && !no.has(x.k.toString(36))).sort((a, b) => a.k - b.k);
+  let n = 0, fails = 0;
+  await Promise.all([0, 1, 2].map(async (lane) => {
+    for (let x; (x = todo.pop()) && !late() && n < PAGES * 20 && box.size < MOST;) {
+      n++;
+      const s = await measure(x.f, 80, 'git:' + lane + (hash(id) % 3));
+      // Art arda okunamayan dosyalar GitHub'ın yavaşlattığını gösterir; kalanı sonraki geceye bırakılır.
+      if (!s) { if (++fails > 25) break; continue; }
+      fails = 0;
+      if (!box.add({ n: x.n, f: x.f, w: s[0], h: s[1], p: `${rule.host}/blob/HEAD/${at(x.path)}` })) no.add(x.k.toString(36));
+    }
+  }));
+  st.yok = [...no];
+  if (fails > 25) throw new Error('dosyalar okunamıyor');
+  if (!todo.length) st.bitti = today;
   return n;
 }
 
@@ -253,7 +314,7 @@ async function sitemap(id, rule, st, box) {
   return n;
 }
 
-const KINDS = { wp, blog, harita: sitemap };
+const KINDS = { wp, blog, harita: sitemap, git: gitRepo };
 
 async function crawl() {
   const ids = Object.keys(sites).filter((id) => sites[id].depo && (!ONLY || ONLY.split(',').includes(id))), report = [];

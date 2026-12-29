@@ -84,7 +84,15 @@ export function badge(o) {
 }
 export const siteName = (o) => sites[o.s]?.ad ?? o.ad ?? o.s;
 /** wsrv.nl bu sitenin resimlerini küçültüp kırpabiliyor mu? */
-export const cuttable = (o) => sites[o.s]?.kesme !== 0;
+export const cuttable = (o) => !o.own && sites[o.s]?.kesme !== 0;
+/** Dosyası okunabilen resmin içeriği: kullanıcının kendi resmi ya da izin veren sitenin dosyası; yoksa null */
+export async function bytes(o) {
+  if (o.own) return o.own;
+  if (!sites[o.s]?.dosya) return null;
+  const r = await fetch(o.f, { referrerPolicy: 'no-referrer' });
+  if (!r.ok) throw new Error(r.status);
+  return r.blob();
+}
 /** Sitenin kendi küçük resmi; başka sayfada açılmıyorsa '' */
 const thumb = (o) => (sites[o.s]?.kapak === 0 ? '' : o.t);
 /** Dosyanın kendisinden küçültülmüş hali; yatay resimden kesilenlerde yalnız kesilen parça */
