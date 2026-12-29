@@ -1,6 +1,6 @@
 /** Duvar: keşfet sayfası, listeler ve sayfanın iskeleti */
 import { $, h, icon, say, cover, firstOf, sized, title, badge, siteName, heart, cuttable, depth } from './arac.js';
-import { S, SELF, DEVICES, SCREENS, ACCENTS, target, near, restore } from './durum.js';
+import { S, SELF, DEVICES, SCREENS, ACCENTS, target, near, restore, moving } from './durum.js';
 import { Feed, FIRST, see, start, sites, siteTitle, konular, keep, id } from './arama.js';
 import { slug } from './motor.js';
 import { COLORS } from './renk.js';
@@ -126,7 +126,7 @@ const visible = () => (S.focus ? [S.focus] : S.feeds);
 let serial = 0;
 function show(feeds, category = null) {
   serial++;
-  S.feeds = feeds.map((f) => Object.assign(new Feed(f.label, f.term), S.discord && { home: HOME, usable }).begin(target(S.discord), !!S.discord || near(), S.site, S.color, !!category));
+  S.feeds = feeds.map((f) => Object.assign(new Feed(f.label, f.term), S.discord && { home: HOME, usable, gif: S.gif }).begin(target(S.discord), !!S.discord || near(), moving() ? '' : S.site, moving() ? '' : S.color, !!category));
   S.category = category;
   S.focus = null;
   scrollTo(0, 0);
@@ -138,11 +138,12 @@ export const restart = () => show(S.feeds.length ? S.feeds : [new Feed(top()[0],
 /** Keşfet ile Discord ayrı sayfalar gibi durur: her biri kendi aramasını ve yerini hatırlar. */
 const pages = {};
 function turn(kind) {
-  const now = () => JSON.stringify([S.site, S.color, S.device, near()]), name = (k) => (k ? 'discord' : 'kesfet');
+  const now = () => JSON.stringify([S.site, S.color, S.device, near(), S.gif]), name = (k) => (k ? 'discord' : 'kesfet');
   if (kind === S.discord) return;
   const other = !kind !== !S.discord;
   if (other) pages[name(S.discord)] = { feeds: S.feeds, category: S.category, focus: S.focus, kind: S.discord, y: scrollY, key: now() };
   S.discord = kind;
+  if (kind && S.gif && !KINDS[kind].gif) kind = S.discord = 'profil';
   if (kind) { S.kind = kind; keep.set('discord', kind); }
   frame();
   if (!other) return restart();
@@ -153,6 +154,14 @@ function turn(kind) {
   draw();
   scrollTo(0, old.y);
   load();
+}
+
+/** Resim ile GIF arasında geçer. */
+function motion(on) {
+  S.gif = on;
+  keep.set('gif', on);
+  if (on && !KINDS[S.discord].gif) return turn('profil');
+  restart();
 }
 
 /** Görünen her aramaya bir bölüm daha ekler. */
@@ -232,8 +241,8 @@ function foot(feeds, busy, empty) {
   ].filter(Boolean);
   $('son').replaceChildren(...[
     busy && !empty && h('div.donen', { role: 'progressbar', 'aria-label': 'Yükleniyor' }),
-    ...(offline ? [h('p', null, 'İnternet bağlantısı yok.')] : none.map((f) => h('p', null, S.color ? `“${f.label}” için ${lower(COLORS[S.color][0])} resim bulunamadı.` : S.site ? `“${f.label}” ${siteTitle(S.site) ?? 'bu site'} listesinde yok. Bütün sitelerde aramayı dene.` : `“${f.label}” için bu ekrana uygun sonuç yok. Başka bir kelime dene.`))),
-    none.length ? (S.color && !offline ? h('button.dugme', { onclick: () => { S.color = ''; restart(); } }, 'Bütün renklerde ara') : S.site && !offline ? h('button.dugme', { onclick: () => { S.site = ''; restart(); } }, 'Bütün sitelerde ara') : h('button.dugme', { onclick: restart }, 'Tekrar dene')) : null,
+    ...(offline ? [h('p', null, 'İnternet bağlantısı yok.')] : none.map((f) => h('p', null, S.color && !moving() ? `“${f.label}” için ${lower(COLORS[S.color][0])} resim bulunamadı.` : moving() ? `“${f.label}” için hareketli resim bulunamadı. Başka bir kelime dene ya da “Resim”e geç.` : S.site ? `“${f.label}” ${siteTitle(S.site) ?? 'bu site'} listesinde yok. Bütün sitelerde aramayı dene.` : `“${f.label}” için bu ekrana uygun sonuç yok. Başka bir kelime dene.`))),
+    none.length ? (moving() ? null : S.color && !offline ? h('button.dugme', { onclick: () => { S.color = ''; restart(); } }, 'Bütün renklerde ara') : S.site && !offline ? h('button.dugme', { onclick: () => { S.site = ''; restart(); } }, 'Bütün sitelerde ara') : h('button.dugme', { onclick: restart }, 'Tekrar dene')) : null,
     !busy && !offline && feeds.some((f) => f.paused) && h('p', null, empty ? 'Bağlantı yavaş, resimler gelmedi.' : 'Yeni resimler biraz geç geliyor.'),
     !busy && !offline && feeds.some((f) => f.paused) && h('button.dugme', { onclick: () => { load(true); draw(); } }, icon('asagi', 20), 'Daha fazla yükle'),
     !busy && !empty && feeds.every((f) => f.done) && [h('p', null, `Hepsi bu kadar: ${feeds.reduce((n, f) => n + f.walls.length, 0)} resim.`), h('button.dugme', { onclick: () => scrollTo({ top: 0, behavior: 'smooth' }) }, 'Yukarı çık')],
@@ -300,13 +309,13 @@ function pick(c) { show([new Feed(c[0], c[1])], c); }
 function chips() {
   const box = $('konular'), at = box.scrollLeft;
   if (S.category) $('ara').placeholder = 'Ara: araba, dağ, uzay…';
-  if (!fresh(box, !!S.discord, S.site, S.color, near(), cats().indexOf(S.category), Object.keys(sites).length)) return;
+  if (!fresh(box, !!S.discord, S.site, S.color, near(), cats().indexOf(S.category), Object.keys(sites).length, moving())) return;
   const names = Object.fromEntries(cats().map((c) => [c[0], 1]));
   const chip = (on, label, name, onclick, ...more) => h('button.cip' + (label in names ? '' : '.ayar'), { ...pressed(on), onclick }, icon(name, 19), label, ...more);
-  box.replaceChildren(
+  box.replaceChildren(...(moving() ? [] : [
     chip(S.site, siteTitle(S.site) ?? `${Object.keys(sites).length} site`, 'site', chooseSite, icon('asagi', 18)),
     S.discord ? '' : chip(near(), 'Yakın oranlar', near() ? 'tamam' : 'oran', () => { near(!near()); restart(); }), 
-    chip(S.color, S.color ? COLORS[S.color][0] : 'Renk', 'renk', chooseColor, S.color ? h('i.nokta', { '--nokta': COLORS[S.color][1] }) : icon('asagi', 18)), h('i.ayrac'),
+    chip(S.color, S.color ? COLORS[S.color][0] : 'Renk', 'renk', chooseColor, S.color ? h('i.nokta', { '--nokta': COLORS[S.color][1] }) : icon('asagi', 18)), h('i.ayrac')]),
     ...cats().map((c) => chip(S.category === c, c[0], c[2], () => pick(c))));
   box.scrollLeft = at;
 }
@@ -318,10 +327,13 @@ function kinds() {
   const box = $('vitrin');
   shown = undefined;
   clearInterval(ticking);
-  if (box.kind === S.discord && box.querySelector('.turler')) return;
-  box.kind = S.discord;
-  box.replaceChildren(h('div.turler', { role: 'group', 'aria-label': 'Discord’da nerede kullanacaksın?' }, Object.entries(KINDS).map(([k, x]) =>
-    h('button.tur.cam', { ...pressed(S.discord === k), onclick: () => turn(k) }, h('i.sekil.' + k, { 'aria-hidden': 'true' }), h('span', null, h('b', null, x.ad), h('small', null, `${x.resmi} · ${x.not}`))))));
+  const now = S.discord + S.gif;
+  if (box.kind === now && box.querySelector('.turler')) return;
+  box.kind = now;
+  const mode = (on, name, label) => h('button', { 'aria-pressed': S.gif === on, onclick: () => { if (S.gif !== on) motion(on); } }, icon(name, 19), label);
+  box.replaceChildren(h('div.hareket', null, h('div.dtur', { role: 'group', 'aria-label': 'Resim türü' }, mode(false, 'resim', 'Resim'), mode(true, 'gif', 'GIF')), S.gif && h('small', null, 'Hareketli avatar ve banner’ı Discord yalnızca Nitro ile kullandırıyor.')),
+    h('div.turler' + (S.gif ? '.uc' : ''), { role: 'group', 'aria-label': 'Discord’da nerede kullanacaksın?' }, Object.entries(KINDS).filter(([, x]) => !S.gif || x.gif).map(([k, x]) =>
+    h('button.tur.cam', { ...pressed(S.discord === k), onclick: () => turn(k) }, h('i.sekil.' + k, { 'aria-hidden': 'true' }), h('span', null, h('b', null, x.ad), h('small', null, `${x.resmi} · ${S.gif ? x.gif.not : x.not}`))))));
 }
 
 let shown = null, ticking = 0;

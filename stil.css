@@ -298,6 +298,10 @@ noscript { display: grid; place-items: center; min-height: 100vh; padding: 30px;
 .sekil.sunucu::before { inset: 0 0 auto; height: 21px; }
 .sekil.davet::before { inset: 0; }
 .sekil.davet::after { content: ''; position: absolute; inset: 9px 13px; border-radius: 4px; background: #101626; }
+.turler.uc { grid-template-columns: repeat(3, 1fr); }
+.hareket { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding: 2px var(--yan) 12px; }
+.hareket .dtur button { display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 104px; }
+.hareket small { color: var(--soluk); font-size: 13.5px; }
 @media (max-width: 1099px) { .turler { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 719px) { .turler { gap: 8px; } .tur { padding: 10px; gap: 10px; border-radius: 16px; } .tur b { font-size: 14px; } .tur small { font-size: 11.5px; } .sekil { width: 36px; height: 27px; } .sekil.profil::before { height: 13px; } .sekil.profil::after { top: 8px; width: 10px; height: 10px; } .sekil.sunucu::before { height: 17px; } .sekil.avatar::before { width: 20px; height: 20px; margin: -10px; } .sekil.davet::after { inset: 7px 10px; } }
 
@@ -312,6 +316,11 @@ noscript { display: grid; place-items: center; min-height: 100vh; padding: 30px;
 .tutmac > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .tutmac canvas { opacity: 0; transition: opacity .3s; }
 .tutmac canvas.geldi { opacity: 1; }
+.tutmac > .oynar, .oynar { position: absolute; inset: auto; max-width: none; object-fit: fill; pointer-events: none; }
+.tutmac > .oynar { opacity: 0; transition: opacity .3s; }
+.tutmac > .oynar.geldi { opacity: 1; }
+.mini { position: relative; overflow: hidden; }
+.dbos .mini { display: block; width: 100%; height: 100%; }
 .dprofil { container-type: inline-size; }
 .dprofil > .tutmac, .dbos { aspect-ratio: 17 / 6; background: linear-gradient(120deg, var(--kap), var(--derin)); }
 .dbos img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -365,3 +374,4 @@ noscript { display: grid; place-items: center; min-height: 100vh; padding: 30px;
 .benzer.kisa button { height: 84px; }
 @media (max-width: 719px) { .dtur { width: 100%; } .dtur button { flex: 1; padding: 0; } .dyakin { max-width: none; } .dbox .benzer { margin-top: 10px; } .discord { width: min(340px, calc(100vw - 40px)); margin-top: calc(68px + var(--ustbosluk)); gap: 8px; } .discord.davet, .discord.sunucu { width: calc(100vw - 40px); } .discord .dkutu, .dkanal span:nth-child(n+3), .dsol > i:nth-child(n+4) { display: none; } .dsunucu { grid-template-columns: 60px 1fr; } .dad { font-size: 18px; } .dsohbet { padding: 9px 14px; } .dbox .onalt { padding-top: 30px; } .dbox .onalt h2 { font-size: 19px; -webkit-line-clamp: 1; } .dbox .onalt .isler:not(.turu) > :not(.esas) { display: none; } }
 @media (max-width: 719px) { #sekmeler button { width: 74px; } }
+@media (max-width: 719px) { .turler.uc .tur { flex-direction: column; align-items: flex-start; gap: 6px; } .hareket { padding-bottom: 9px; } .hareket small { font-size: 12px; } }

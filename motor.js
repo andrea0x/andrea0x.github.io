@@ -101,6 +101,8 @@ export function join(base, path) {
 /** Küçük resmi olmayan sitelerin kapağını, indirirken de resmin tam ekran boyutunu ücretsiz wsrv.nl hazırlar. */
 export const shrink = (url, w = 640) => `https://wsrv.nl/?w=${w}&output=webp&q=75&url=${encodeURIComponent(url)}`;
 
+/** Hareketli resmin hafif, yine hareketli kopyası */
+export const moves = (url, w = 360) => `https://wsrv.nl/?n=-1&w=${w}&output=webp&q=60&url=${encodeURIComponent(url)}`;
 /** Resmin ortasından tam [w]×[h] kesilmiş hali */
 export const crop = (url, w, h) => `https://wsrv.nl/?w=${w}&h=${h}&fit=cover&output=webp&q=75&url=${encodeURIComponent(url)}`;
 

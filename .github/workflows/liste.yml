@@ -47,6 +47,10 @@ jobs:
         # Olmazsa eski arşiv durur.
         continue-on-error: true
         run: node arsiv.mjs --dakika "$DAKIKA"
+      - name: Yeni GIF'leri listele
+        # Olmazsa eski liste durur.
+        continue-on-error: true
+        run: node gif.mjs --dakika 12
       - name: Yeni resimlerin renklerine bak
         # Renkler bulunamazsa liste yine de kaydedilir.
         continue-on-error: true

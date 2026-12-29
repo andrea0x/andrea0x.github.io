@@ -1,5 +1,5 @@
 /** Aramanın beyni: hazır listeler (veri/) + tarayıcıdan canlı okunabilen siteler. */
-import { reader, Target, expand, keywords, matches, single, slug, unpack, plain, unsafe, enc, shrink, NOISE, rooted, says, plainWords } from './motor.js';
+import { reader, Target, expand, keywords, matches, single, slug, unpack, plain, unsafe, enc, shrink, moves, NOISE, rooted, says, plainWords } from './motor.js';
 import { SIDE, colors } from './renk.js';
 
 const json = async (url, more) => { const r = await fetch(url, { signal: AbortSignal.timeout(15000), ...more }); if (!r.ok) throw new Error(r.status); return r.json(); };
@@ -164,6 +164,24 @@ async function turkish(shape, queries, sure) {
   }))));
   return [...out.values()];
 }
+
+// ── Hareketli resimler (gif.mjs) ──
+
+let moving = null;
+const fill = (pattern, parts) => pattern.replace(/\{(\d)\}/g, (_, i) => parts[i] ?? '');
+/** Discord için GIF'ler: { gif, s, ad, n, f, t (hareketli kapak), w, h, k (bulunduğu konular) } */
+function gifList() {
+  return (moving ??= list('gif.json').then(({ s, k, l }) => {
+    const from = Object.entries(s);
+    return l.map(([i, x, w, h, n, topics]) => {
+      const [id, site] = from[i], parts = x.split('/').length > 1 && site.f.includes('{1}') ? x.split('/') : [x, x.split('/').pop()], f = fill(site.f, parts);
+      return { gif: true, s: id, ad: site.ad, n, f, t: site.t ? fill(site.t, parts) : moves(f), r: '', w, h, p: site.p ? fill(site.p, parts) : '', k: topics ? topics.split(',').map((t) => k[parseInt(t, 36)]) : [] };
+    });
+  }, () => { moving = null; return []; }));
+}
+/** Öne çıkanlara girmeyenler: yazılı şakalar, tepki GIF'leri */
+const MEME = /\b(?:memes?|funny|jokes?|people|reactions?|lol|bruh|welcome|dancing|thumbs?|when|says?)\b/i;
+const about = (o, term) => o.k.some((t) => single(t) === single(term)) || matches(o.n, term);
 
 // ── Canlı siteler ──
 
@@ -365,6 +383,17 @@ export class Feed {
   /** Resimlerin sırayla aranacağı yerler: konunun listesi → adı tutanlar → canlı siteler. */
   async plan() {
     this.term ??= await translate(this.label);
+    if (this.gif) {
+      const all = (await gifList()).filter((o) => this.t.sharp(o.w, o.h) && this.t.near(o.w, o.h)), words = telling(this.term);
+      let found = this.term ? all.filter((o) => about(o, this.term)) : all.filter((o) => (o.s === 'PFPS' || o.k.some((t) => this.home?.includes(t))) && !MEME.test(o.n));
+      if (!found.length && words.length > 1) found = all.filter((o) => words.some((w) => about(o, w)));
+      // Her girişte başka sıra; adında aranan geçenler önce, daha önce görülenler en sonda.
+      const groups = [[], [], [], []];
+      for (const o of mixed(found)) groups[2 * (this.mix && seen.has(mark(o))) + !(this.term === '' || matches(o.n, this.term))].push(o);
+      this.cut = true;
+      this.queue.push(...groups.flatMap((g) => shuffleBySite(g, this.shape)));
+      return [];
+    }
     const { term, shape, site, color } = this, topic = term === '' ? [''] : known(term) ?? known(this.label), steps = [];
     this.also = topic?.[2] ?? [];
     // Türk sitelerinde hem yazılan kelimeyle hem Türkçesi ve İngilizcesiyle aranır.
@@ -495,6 +524,15 @@ export class Feed {
 
 /** Adındaki kelimelerle bulunan, en çok benzeyeni önde sıralanmış öneriler */
 export async function similar(wall, term, seen, t) {
+  if (wall.gif) {
+    const words = new Set(keywords(wall.n).map(single)), topics = new Set(wall.k), out = [];
+    for (const o of mixed(await gifList())) {
+      if (o.f === wall.f || !t.sharp(o.w, o.h) || !t.near(o.w, o.h)) continue;
+      const score = 3 * keywords(o.n).filter((w) => words.has(single(w))).length + o.k.filter((k) => topics.has(k)).length;
+      if (score) out.push([score, o]);
+    }
+    return out.sort((a, b) => b[0] - a[0]).slice(0, 30).map((x) => x[1]);
+  }
   const shape = t.wide ? 'y' : 'd', words = keywords(wall.n).map(single).slice(0, 6), want = new Set(words.length ? words : keywords(term ?? '').map(single));
   if (!want.size) return [];
   const pool = [...seen, ...(await byWords(shape, [...want].join(' '), 5)), ...(isTurk(wall.s) ? (await Promise.all((await boxes(shape, wall.n, 4)).map((b) => box(shape, b.name)))).flat() : [])], done = new Set([id(wall)]), out = [];

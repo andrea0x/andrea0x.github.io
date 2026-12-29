@@ -38,13 +38,17 @@ export const S = {
   site: '', color: '', feeds: [], focus: null, category: null, tab: 'kesfet', live: null,
   /** Keşfet sayfası Discord için mi: KINDS'taki türlerden biri ya da null */
   discord: null, kind: keep.get('discord', 'profil'),
+  /** Discord sayfasında hareketli resimler mi gösterilsin? */
+  gif: keep.get('gif', false),
 };
 if (!DEVICES[S.device?.tur]) S.device = null;
 if (!KINDS[S.kind]) S.kind = 'profil';
+/** Şu an GIF'lere mi bakılıyor? */
+export const moving = () => !!S.discord && S.gif;
 
 /** Resimlerin aranacağı ekran: bu cihazsa kendi ekranı, değilse o türün en yaygın ekranı. [kind]: Discord'daki yeri */
 export function target(kind = null) {
-  if (kind) return frameOf(kind);
+  if (kind) return frameOf(kind, S.gif);
   const { tur, dikey, boy } = S.device ?? { tur: SELF, boy: '1080p' };
   if (tur === 'masaustu') { const x = SCREENS[boy] ?? SCREENS['1080p']; return new Target(x.w, x.h, x.en); }
   const k = devicePixelRatio || 1;
@@ -61,9 +65,9 @@ export const near = (value) => {
 
 export const isFavorite = (o) => S.favorites.some((x) => id(x) === id(o));
 export function toggleFavorite(o) {
-  const { s, n, t, f, r, w, h, p, z } = o.raw ?? o, at = S.favorites.findIndex((x) => id(x) === id(o));
+  const { s, n, t, f, r, w, h, p, z, gif, k } = o.raw ?? o, at = S.favorites.findIndex((x) => id(x) === id(o));
   if (at >= 0) S.favorites.splice(at, 1);
-  else S.favorites.unshift({ s, n, t, f, r, w, h, p, z, ad: sites[s]?.ad ?? s });
+  else S.favorites.unshift({ s, n, t, f, r, w, h, p, z, ad: sites[s]?.ad ?? o.ad ?? s, ...(gif && { gif, k }) });
   keep.set('favoriler', S.favorites);
   // Tarayıcı favorileri uzun süre girilmeyince silmesin.
   navigator.storage?.persist?.().catch(() => {});

@@ -1,6 +1,6 @@
 /** Arayüzün küçük araçları */
 import { ICONS } from './ikonlar.js';
-import { keywords, shrink, crop } from './motor.js';
+import { keywords, shrink, crop, moves } from './motor.js';
 import { sites } from './arama.js';
 import { isFavorite, toggleFavorite } from './durum.js';
 
@@ -78,6 +78,7 @@ export function title(o) {
   return keywords(o.n).filter((w) => w !== 'tag' && !site.includes(w.replace(/s$/, ''))).slice(0, 6).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
 }
 export function badge(o) {
+  if (o.gif) return 'GIF';
   const x = Math.max(o.w, o.h);
   return x >= 7000 ? '8K' : x >= 3800 ? '4K' : x >= 2400 ? '2K' : 'Full HD';
 }
@@ -93,14 +94,14 @@ export const sized = (o, w) => (o.kesik ? [small(o, w)] : cuttable(o) ? [shrink(
 
 /** Kapağı yükler. Sitenin küçük resmi açılmazsa ya da bu ekranda bulanık kalacaksa dosyanın kendisinden küçültülür. */
 export function cover(img, o, w = 640, fail = () => {}) {
-  const own = o.kesik ? '' : thumb(o), big = cuttable(o) ? small(o, w) : '', tries = (o.sharp ? [big, own] : [own, big || o.f]).filter(Boolean).slice(o.failed ?? 0);
+  const own = o.kesik ? '' : thumb(o), big = o.gif ? moves(o.f) : cuttable(o) ? small(o, w) : '', tries = (o.sharp ? [big, own] : [own, big || o.f]).filter(Boolean).slice(o.failed ?? 0);
   // WallpapersWide küçük resmin çevresine çerçeve ekliyor; o dışarıda kalsın.
   const open = (url) => { img.classList.toggle('WIDE', o.s === 'WIDE' && url === own); img.src = url; };
   img.referrerPolicy = 'no-referrer';
   img.decoding = 'async';
   img.onload = () => {
     img.classList.add('geldi');
-    if (img.src !== own || !big || o.sharp || img.naturalWidth >= w * 0.62) return;
+    if (img.src !== own || !big || o.gif || o.sharp || img.naturalWidth >= w * 0.62) return;
     const sharp = new Image();
     sharp.referrerPolicy = 'no-referrer';
     sharp.onload = () => { o.sharp = true; open(big); };

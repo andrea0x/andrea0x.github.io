@@ -4,20 +4,22 @@ import { S, SELF, IOS, target } from './durum.js';
 import { sites, similar } from './arama.js';
 import { slug } from './motor.js';
 import { wear } from './uygulama.js';
-import { KINDS, mock, placeOf } from './discord.js';
+import { KINDS, mock, placeOf, frameOf } from './discord.js';
 
 /** Üst üste açılanlar: { o, order }. [order]: yana kaydırınca gezilecek liste · [kind]: Discord için kesilecekse türü */
 const stack = [];
 let turn = 0, frame = null, plain = false, hinted = false, trash = null;
 
 export function openWall(o, order = () => [], kind = null) {
+  // GIF her zaman Discord için açılır; davet arka planı hareketli olamıyor.
+  if (o.gif) kind = KINDS[kind ?? S.kind].gif ? kind ?? S.kind : 'profil';
   stack.push({ o, order, kind });
   layer(() => { stack.pop(); draw(); });
   draw();
 }
 /** Listede bir sonraki ya da önceki resme geçer. */
 function step(d) {
-  const top = stack.at(-1), list = top.order().filter((x) => !x.bad), next = list[list.indexOf(top.o) + d];
+  const top = stack.at(-1), list = top.order().filter((x) => !x.bad && !!x.gif === !!top.o.gif), next = list[list.indexOf(top.o) + d];
   if (!next || list.indexOf(top.o) < 0) return;
   top.o = next;
   draw();
@@ -75,7 +77,7 @@ async function save(o, ready, button, done) {
   const file = await ready;
   button.disabled = false;
   button.replaceChildren(...kids);
-  if (!file) return;
+  if (!file) return done && say('Hazırlanamadı. Biraz sonra yeniden dene ya da “Orijinali aç”.', 5000);
   if (IOS && navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file] });
@@ -108,8 +110,8 @@ function draw() {
   const box = $('onizleme'), top = stack.at(-1), mine = ++turn;
   if (trash) { URL.revokeObjectURL(trash); trash = null; }
   if (!top) { box.hidden = true; box.replaceChildren(); frame = null; plain = false; return; }
-  const { o, order, kind } = top, t = target(kind), now = new Date(), full = h('img.asil', { alt: title(o) || 'Duvar kâğıdı' });
-  const list = order(), at = list.indexOf(o);
+  const { o, order, kind } = top, t = kind ? frameOf(kind, o.gif) : target(), now = new Date(), full = h('img.asil', { alt: title(o) || 'Duvar kâğıdı' });
+  const list = order().filter((x) => !!x.gif === !!o.gif), at = list.indexOf(o);
   const format = (x) => new Intl.DateTimeFormat('tr', x).format(now);
   const own = kind && mock(o, kind);
   frame = own ? own.el : h('div.cerceve', { onclick: () => { plain = !plain; box.classList.toggle('sade', plain); } },
@@ -117,13 +119,13 @@ function draw() {
     S.device.tur !== 'masaustu' && h('div.saatli', { 'aria-hidden': 'true' }, h('small', null, format({ day: 'numeric', month: 'long', weekday: 'long' })), h('b', null, format({ hour: '2-digit', minute: '2-digit' }))));
 
   const [w, hh] = cut(o, t), ready = own ? own.ready : prepare(o, t, full), again = (k) => { top.kind = k; draw(); };
-  const main = h('button.dugme.esas', { onclick: () => (own ? save(o, own.file(), main, placeOf(kind)) : save(o, ready, main)) }, icon('indir', 21), IOS ? 'Fotoğraflara kaydet' : `İndir · ${own ? t.kes.join('×') : `${w}×${hh}`}`);
+  const main = h('button.dugme.esas', { onclick: () => (own ? save(o, own.file(), main, placeOf(kind)) : save(o, ready, main)) }, icon('indir', 21), IOS ? 'Fotoğraflara kaydet' : o.gif ? 'GIF olarak indir' : `İndir · ${own ? t.kes.join('×') : `${w}×${hh}`}`);
   const direct = h('a.dugme.esas', { href: link(o.f), target: '_blank', rel: 'noopener noreferrer', onclick: () => say(SELF === 'masaustu' ? 'Açılan resme sağ tıkla → Resmi farklı kaydet' : 'Açılan resme basılı tut → Fotoğraflara Kaydet', 6000) }, icon('ac', 20), 'Resmi aç ve kaydet');
   const known = cuttable(o) || sites[o.s]?.dosya;
   ready.then((file) => { if (!file && mine === turn) main.replaceWith(direct); });
   const strip = h('div.serit', null, Array.from({ length: 8 }, () => h('button', { disabled: true })));
   strip.childNodes.forEach((x) => { x.style.width = `${Math.round(kind ? 84 * t.kes[0] / t.kes[1] : 104 * t.w / t.h)}px`; });
-  const alike = h('div.benzer' + (kind ? '.kisa' : ''), null, h('h3', null, 'Benzer resimler'), strip);
+  const alike = h('div.benzer' + (kind ? '.kisa' : ''), null, h('h3', null, o.gif ? 'Benzer GIF’ler' : 'Benzer resimler'), strip);
 
   const dark = (name, label, onclick) => h('button.koyu', { 'aria-label': label, onclick }, icon(name, 22));
   box.hidden = false;
@@ -136,14 +138,14 @@ function draw() {
     h('div.yanlar.kumanda', null, at > 0 ? dark('geri', 'Önceki', () => step(-1)) : h('i'), at >= 0 && at < list.length - 1 ? dark('ileri', 'Sonraki', () => step(1)) : h('i')),
     h('div.onust.kumanda', null, dark('geri', 'Geri', () => back()), h('div.itici'), heart(o), dark('kapat', 'Listeye dön', () => back(stack.length))),
     h('div.onalt.kumanda', null,
-      h('h2', null, title(o) || 'Adsız duvar kâğıdı'),
-      h('p', null, kind ? `${KINDS[kind].ad} · ${KINDS[kind].not} · ${siteName(o)}` : `${badge(o)} · ${o.w}×${o.h} · ${siteName(o)}`),
-      own && h('div.isler.turu', null, h('div.dtur', null, Object.entries(KINDS).map(([k, x]) => h('button', { 'aria-pressed': k === kind, onclick: () => { if (k !== kind) again(k); } }, x.kisa))), h('label.dyakin', null, icon('ara', 18), own.slider)),
+      h('h2', null, title(o) || (o.gif ? 'Adsız GIF' : 'Adsız duvar kâğıdı')),
+      h('p', null, kind ? `${KINDS[kind].ad} · ${(o.gif ? KINDS[kind].gif : KINDS[kind]).not} · ${siteName(o)}` : `${badge(o)} · ${o.w}×${o.h} · ${siteName(o)}`),
+      own && h('div.isler.turu', null, h('div.dtur', null, Object.entries(KINDS).filter(([, x]) => !o.gif || x.gif).map(([k, x]) => h('button', { 'aria-pressed': k === kind, onclick: () => { if (k !== kind) again(k); } }, x.kisa))), h('label.dyakin', null, icon('ara', 18), own.slider)),
       h('div.isler', null, known ? main : direct,
         known && !kind && h('button.dugme.saydam', { onclick: () => openWall(o, order, S.kind) }, 'Discord’da kullan'),
         h('a.dugme.saydam', { href: link(o.r || o.f), target: '_blank', rel: 'noopener noreferrer' }, 'Orijinali aç'),
         link(o.p) && h('a.dugme.saydam', { href: link(o.p), target: '_blank', rel: 'noopener noreferrer' }, 'Sitede aç'),
-        h('button.dugme.saydam', { onclick: () => { wear(o); say('Duvar’ın arka planı bu resim oldu.'); } }, 'Arka plan yap')),
+        !o.gif && h('button.dugme.saydam', { onclick: () => { wear(o); say('Duvar’ın arka planı bu resim oldu.'); } }, 'Arka plan yap')),
       alike));
   fit();
   if (!hinted) { hinted = true; box.append(h('div.ipucu', null, kind ? 'Resmi kaydırarak yerini ayarla' : S.device.tur === 'masaustu' ? 'Düğmeleri gizlemek için resme dokun' : 'Kilit ekranında görmek için resme dokun')); }

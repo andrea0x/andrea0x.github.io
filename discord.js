@@ -1,16 +1,16 @@
 /** Discord bölümü: banner ve avatar ölçüleri, Discord'daki gibi önizleme, yerini ayarlayıp kesme */
 import { h, title, cover, cuttable } from './arac.js';
 import { sites, keep } from './arama.js';
-import { slug, Target } from './motor.js';
+import { slug, Target, shrink, moves } from './motor.js';
 
 /**
  * boy: kaydedilen dosya (Discord'un istediğinin iki katına kadar; küçültünce net kalır) · resmi: Discord'un önerdiği ölçü
- * y: kesilen parçanın başlangıç yeri (0 üst, 1 alt)
+ * y: kesilen parçanın başlangıç yeri (0 üst, 1 alt) · gif: hareketlisinin denenecek boyutları (dosya sınırı aşılırsa küçüğü); yoksa Discord hareketli kabul etmiyor
  */
 export const KINDS = {
-  profil: { ad: 'Profil banner’ı', kisa: 'Profil', boy: [1360, 480], resmi: '680×240', not: 'Nitro gerekir', y: 0.4 },
-  avatar: { ad: 'Avatar', kisa: 'Avatar', boy: [1024, 1024], resmi: 'Kare', not: 'Herkes kullanabilir', y: 0.14 },
-  sunucu: { ad: 'Sunucu banner’ı', kisa: 'Sunucu', boy: [1920, 1080], resmi: '960×540', not: 'Sunucu takviyesi: seviye 2', y: 0.5 },
+  profil: { ad: 'Profil banner’ı', kisa: 'Profil', boy: [1360, 480], resmi: '680×240', not: 'Nitro gerekir', y: 0.4, gif: { not: 'Nitro gerekir', boy: [[680, 240], [510, 180]] } },
+  avatar: { ad: 'Avatar', kisa: 'Avatar', boy: [1024, 1024], resmi: 'Kare', not: 'Herkes kullanabilir', y: 0.14, gif: { not: 'Hareketlisi Nitro ister', boy: [[480, 480], [320, 320], [256, 256]] } },
+  sunucu: { ad: 'Sunucu banner’ı', kisa: 'Sunucu', boy: [1920, 1080], resmi: '960×540', not: 'Sunucu takviyesi: seviye 2', y: 0.5, gif: { not: 'Hareketlisi: takviye seviye 3', boy: [[960, 540], [640, 360], [480, 270]] } },
   davet: { ad: 'Davet arka planı', kisa: 'Davet', boy: [1920, 1080], resmi: '1920×1080', not: 'Sunucu takviyesi: seviye 1', y: 0.5 },
 };
 const PLACE = {
@@ -20,9 +20,10 @@ const PLACE = {
 export const placeOf = (kind) => PLACE[kind];
 
 /** Resimlerin aranacağı oran geniş tutulur: nasıl olsa seçilen parça kesiliyor. */
-export function frameOf(kind) {
-  const t = kind === 'avatar' ? new Target(1080, 1920, [1000, 900], [0.4, 1]) : kind === 'profil' ? new Target(1920, 1080, [1360, 700], [1.25, 4]) : new Target(1920, 1080, [1600, 900], [1.4, 2.4]);
-  return Object.assign(t, { kes: KINDS[kind].boy, y: KINDS[kind].y });
+export function frameOf(kind, gif = false) {
+  const moving = gif && KINDS[kind].gif;
+  const t = moving ? (kind === 'avatar' ? new Target(480, 480, [280, 200], [0.55, 1.85]) : new Target(...moving.boy[0], [440, kind === 'profil' ? 150 : 240], [1.25, kind === 'profil' ? 6 : 2.6])) : kind === 'avatar' ? new Target(1080, 1920, [1000, 900], [0.4, 1]) : kind === 'profil' ? new Target(1920, 1080, [1360, 700], [1.25, 4]) : new Target(1920, 1080, [1600, 900], [1.4, 2.4]);
+  return Object.assign(t, { kes: moving ? moving.boy[0] : KINDS[kind].boy, y: KINDS[kind].y });
 }
 /** Tarayıcıda kesilebilen resimler */
 export const usable = (o) => cuttable(o) || !!sites[o.s]?.dosya;
@@ -36,6 +37,9 @@ export const DISCORD = [
 /** Öne çıkanların toplandığı konular */
 export const HOME = DISCORD.slice(1, -3).map((c) => c[1]).concat(['manga', 'ninja', 'japan', 'night', 'abstract', 'space', 'demon', 'fantasy', 'sunset', 'gradient']);
 
+/** Discord'un avatar ve banner dosya sınırı 10 MB; biraz altında kalınır. */
+const LIMIT = 9.5e6;
+
 /** Son yerleştirilen avatar ve banner: biri seçilirken öteki de profilde görünür, takım uyumu belli olur. */
 let last = null;
 const remember = (kind, canvas) => {
@@ -44,6 +48,16 @@ const remember = (kind, canvas) => {
   last[kind] = small.toDataURL('image/jpeg', 0.85);
   keep.set('dtakim', last);
 };
+
+/** Küçük kutuda gösterilecek son avatar ya da banner: resimse kendisi, GIF'se oynayan hali aynı yerinden */
+const kept = (x) => {
+  if (typeof x === 'string') return h('img', { src: x, alt: '' });
+  const img = h('img.oynar', { src: x.t, alt: '', referrerPolicy: 'no-referrer' });
+  place(img, x.yer);
+  return h('span.mini', null, img);
+};
+/** [yer]: sol, üst, en, boy; kutunun yüzdesi olarak */
+const place = (img, yer) => ['left', 'top', 'width', 'height'].forEach((k, i) => { img.style[k] = `${yer[i]}%`; });
 
 /** Kesilecek resim: başka siteden okunabilen kopyası. Okunamazsa null */
 async function source(o) {
@@ -93,23 +107,32 @@ function focusOf(img, iw, ih, W, H, y) {
 /** { el, slider, ready, file() }: Discord'daki görünümü, yakınlaştırma çubuğu ve kaydedilecek dosya */
 export function mock(o, kind) {
   last ??= keep.get('dtakim', {});
-  const k = KINDS[kind], [W, H] = k.boy, canvas = h('canvas', { width: W, height: H }), pen = canvas.getContext('2d');
+  const k = KINDS[kind], [W, H] = o.gif ? k.gif.boy[0] : k.boy, canvas = h('canvas', { width: W, height: H }), pen = canvas.getContext('2d');
   const first = cover(h('img', { alt: '' }), o, 900);
   first.style.objectPosition = `50% ${k.y * 100}%`;
-  const hold = h('div.tutmac', { '--oran': `${W} / ${H}` }, first, canvas);
+  // GIF çizilmez, kendisi oynar: aynı resim her kutuda yerine göre büyütülüp kaydırılır.
+  const light = o.gif && (o.t.startsWith('https://wsrv.nl') ? moves(o.f, Math.min(o.w, 640)) : o.t), play = () => h('img.oynar', { alt: '', src: light, referrerPolicy: 'no-referrer', draggable: false }), big = o.gif && play();
+  const hold = h('div.tutmac', { '--oran': `${W} / ${H}` }, first, o.gif ? big : canvas);
   const at = { x: 0.5, y: k.y, zoom: 1 };
   /** Aynı resmin küçük görünümleri (sohbet, üye listesi) */
   const copies = [];
-  let img = null, wait = 0, kept = 0;
+  let img = null, wait = 0, saving = 0;
   const free = () => { const s = Math.max(W / img[1], H / img[2]) * at.zoom; return [W - img[1] * s, H - img[2] * s, s]; };
   const paint = () => {
     wait = 0;
     const [x, y, s] = free();
+    if (o.gif) {
+      const yer = [x * at.x / W, y * at.y / H, img[1] * s / W, img[2] * s / H].map((v) => +(v * 100).toFixed(2));
+      for (const c of [big, ...copies]) place(c, yer);
+      clearTimeout(saving);
+      if (kind !== 'sunucu') saving = setTimeout(() => { last[kind] = { t: light, yer }; keep.set('dtakim', last); }, 400);
+      return;
+    }
     pen.imageSmoothingQuality = 'high';
     pen.drawImage(img[0], x * at.x, y * at.y, img[1] * s, img[2] * s);
     for (const c of copies) { const p = c.getContext('2d'); p.imageSmoothingQuality = 'high'; p.drawImage(canvas, 0, 0, c.width, c.height); }
-    clearTimeout(kept);
-    if (kind === 'avatar' || kind === 'profil') kept = setTimeout(() => remember(kind, canvas), 400);
+    clearTimeout(saving);
+    if (kind === 'avatar' || kind === 'profil') saving = setTimeout(() => remember(kind, canvas), 400);
   };
   const later = () => { if (img) wait ||= requestAnimationFrame(paint); };
   const clamp = (v) => Math.min(1, Math.max(0, v));
@@ -120,8 +143,9 @@ export function mock(o, kind) {
   const letter = () => h('span.harf', null, (keep.get('dad', '') || 'S')[0].toLocaleUpperCase('tr'));
   /** Avatarın küçük hali: seçiliyorsa canlı, değilse son yerleştirilen */
   const face = (px) => {
+    if (kind === 'avatar' && o.gif) { const c = play(); copies.push(c); return h('span.mini', null, c); }
     if (kind === 'avatar') { const c = h('canvas', { width: px * 3, height: px * 3 }); copies.push(c); return c; }
-    return last.avatar ? h('img', { src: last.avatar, alt: '' }) : letter();
+    return last.avatar ? kept(last.avatar) : letter();
   };
   const names = [];
   const who = (tag) => { const el = h(tag, null, keep.get('dad', '') || 'Senin adın'); names.push(el); return el; };
@@ -129,7 +153,7 @@ export function mock(o, kind) {
     oninput: () => { keep.set('dad', input.value.trim()); for (const n of names) n.textContent = input.value.trim() || 'Senin adın'; }, onkeydown: (e) => { if (e.key === 'Enter') input.blur(); } });
   // Ölçüler Discord'un profil penceresinden: 300 genişlikte 105 banner, 80 avatar, 6 çerçeve
   const profile = () => h('div.dkart.dprofil', null,
-    kind === 'profil' ? hold : h('div.dbos', null, last.profil && h('img', { src: last.profil, alt: '' })),
+    kind === 'profil' ? hold : h('div.dbos', null, last.profil && kept(last.profil)),
     h('div.yuz', null, kind === 'avatar' ? hold : face(110), h('i.durum')),
     h('div.dyazi', null, input, h('small', null, 'kullanıcı adın'), h('div.dkutu', null, line(38, '.koyu2'), line(92), line(64))));
   const chat = () => h('div.dkart.dsohbet', null, h('div.dyuz', null, face(44)), h('div', null, h('p', null, who('b'), h('small', null, 'bugün 21.04')), h('span', null, kind === 'avatar' ? 'Yeni pp nasıl olmuş?' : 'Yeni banner nasıl olmuş?')));
@@ -165,7 +189,38 @@ export function mock(o, kind) {
   for (const x of ['pointerup', 'pointercancel']) area.addEventListener(x, (e) => { fingers.delete(e.pointerId); gap = 0; });
   area.addEventListener('wheel', (e) => { e.preventDefault(); zoom(at.zoom * (e.deltaY < 0 ? 1.08 : 1 / 1.08)); }, { passive: false });
 
-  const ready = source(o).then((x) => {
+  /** Hareketli resim: boyutu listede yazar, neresinin görüneceğine ilk karesinden bakılır. */
+  const film = async () => {
+    const still = h('img', { crossOrigin: 'anonymous', referrerPolicy: 'no-referrer', src: shrink(o.f, 240) }), look = still.decode().then(() => still, () => null);
+    img = [big, o.w, o.h];
+    paint();
+    try { await big.decode(); } catch { big.src = o.f; try { await big.decode(); } catch { img = null; return null; } }
+    const frame = await Promise.race([look, new Promise((ok) => setTimeout(ok, 2500, null))]);
+    try { if (frame && at.x === 0.5 && at.y === k.y) Object.assign(at, focusOf(frame, o.w, o.h, W, H, k.y)); } catch { /* olağan yerinde kalır */ }
+    paint();
+    big.classList.add('geldi');
+    slider.disabled = false;
+    return true;
+  };
+  /** Son hazırlanan GIF: yeri değişmediyse ikinci dokunuşta beklenmez. */
+  let made = { url: '' };
+  const cutFilm = async () => {
+    const [x, y, s] = free(), cx = Math.max(0, Math.round(-x * at.x / s)), cy = Math.max(0, Math.round(-y * at.y / s)), cw = Math.min(o.w - cx, Math.round(W / s)), ch = Math.min(o.h - cy, Math.round(H / s));
+    const sizes = k.gif.boy.filter(([w], i, all) => kind !== 'avatar' || w <= Math.max(cw, all.at(-1)[0]) * 1.35);
+    for (const [w, hh] of sizes) {
+      const url = `https://wsrv.nl/?n=-1&cx=${cx}&cy=${cy}&cw=${cw}&ch=${ch}&precrop&w=${w}&h=${hh}&fit=fill&output=gif&url=${encodeURIComponent(o.f)}`;
+      if (made.url === url) return made.file;
+      try {
+        const r = await fetch(url, { referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(45000) }), blob = r.ok && await r.blob();
+        if (!blob || blob.type !== 'image/gif' || blob.size > LIMIT) continue;
+        made = { url, file: new File([blob], `duvar-discord-${kind}-${slug(title(o)) || 'gif'}.gif`, { type: 'image/gif' }) };
+        return made.file;
+      } catch { /* küçüğü denenir */ }
+    }
+    return null;
+  };
+
+  const ready = o.gif ? film() : source(o).then((x) => {
     if (!x) return false;
     img = x;
     try { Object.assign(at, focusOf(x[0], x[1], x[2], W, H, k.y)); } catch { /* olağan yerinde kalır */ }
@@ -176,6 +231,7 @@ export function mock(o, kind) {
   });
   const file = async () => {
     if (!(await ready)) return null;
+    if (o.gif) return cutFilm();
     paint();
     const blob = await new Promise((ok) => canvas.toBlob(ok, 'image/jpeg', 0.94));
     if (!blob) return null;

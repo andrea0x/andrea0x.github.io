@@ -11,6 +11,7 @@ Telefon, tablet ve bilgisayar için duvar kâğıdı sitesi. Aradığın kelimey
 - `dizin.mjs`: hangi kelimenin hangi konularda geçtiğini yazar (arama bunu kullanır).
 - `discord.js`: Discord bölümü. Profil ve sunucu banner'ı, avatar, davet arka planı; resim tarayıcıda kesilir, hiçbir yere yüklenmez.
 - `arsiv.mjs`: Türk sitelerinin (Duvarkağıtları.com ve Türkçe duvar kâğıdı blogları) bütün resimlerini Türkçe adları ve kendi konularıyla ayrı bir arşive yazar (`veri/{y,d}/tr-*.json`, `veri/turk.json`). Her gece kaldığı yerden sürer; aramalarda bu sitelere ağırlık verilir.
+- `gif.mjs`: Discord bölümündeki hareketli banner ve avatarları listeler (`veri/gif.json`): pfps.gg, Tenor, GIPHY, GIFDB, GIFimage. Yalnızca adres, boyut ve ad yazar; dosyalar kendi sitelerinden açılır, seçilen parçayı wsrv.nl keser.
 - `renk.mjs`: listedeki resimlerin küçük kapaklarına bir kez bakıp öne çıkan renklerini yazar (`renk.js`), kapağı saklamaz. Kapağı olmayanları, renge göre ararken tarayıcı ölçer.
 - `ag.mjs`: iki taramanın ortak ağ kuralları.
 - `veri/`: ilk liste. Güncel olanı `veri` dalında durur, sayfa hangisi yeniyse onu okur.
