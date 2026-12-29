@@ -270,7 +270,7 @@ export const id = (o) => (o.raw ?? o).f || o.p;
 
 /** Bir aramanın (veya kategorinin) sonuçları. [term]: İngilizcesi biliniyorsa; '' öne çıkanlar */
 export class Feed {
-  constructor(label, term) { Object.assign(this, { label, term, walls: [], done: false, busy: null, paused: false, widened: false }); }
+  constructor(label, term) { Object.assign(this, { label, term, walls: [], done: false, busy: null, paused: false, widened: false, home: null, usable: null }); }
 
   /** [t]: ekran, [near]: yakın oranlar da olsun mu, [site]: yalnız bir site, [color]: yalnız bir renk (renk.js'deki harf), [mix]: kategori; her girişte başka resimlerle başlar */
   begin(t, near, site, color = '', mix = false) {
@@ -293,7 +293,7 @@ export class Feed {
     for (const raw of this.mix ? mixed(found) : found) {
       if (!from(site, raw.s)) continue;
       const o = expand(raw, t);
-      if (!o?.w || !t.sharp(o.w, o.h) || !t.near(o.w, o.h) || this.ids.has(o.f) || unsafe(o.n)) continue;
+      if (!o?.w || !t.sharp(o.w, o.h) || !t.near(o.w, o.h) || this.ids.has(o.f) || unsafe(o.n) || (this.usable && !this.usable(o))) continue;
       if (color && !(raw.c ?? '').includes(color)) { if (!raw.c && this.measured + this.blank.length < MEASURED) { this.ids.add(o.f); this.blank.push([raw, o]); } continue; }
       if (this.twin(o)) continue;
       this.ids.add(o.f);
@@ -371,9 +371,12 @@ export class Feed {
     this.own = term ? [...new Set([this.label, topic?.[1], term, ...this.also].filter(Boolean).map((x) => slug(x).replaceAll('-', ' ')))].slice(0, 6) : [];
     if (term === '' && !site && !color) {
       // Bir bölümü öne çıkanlardan, gerisi her girişte başka konulardan; aşağı indikçe yeni konular gelir.
-      const names = konular.map((k) => k[0]), scenes = mixed(names.slice(1, SCENES)), others = mixed(names.slice(SCENES));
+      const names = konular.map((k) => k[0]), own = this.home && mixed([...this.home]);
+      // Kendi konuları olan sayfa (Discord) önce onları gezer.
+      while (own?.length) { const some = own.splice(0, steps.length ? 2 : 4); steps.push(async () => this.take(await this.handful(some, 10))); }
+      const scenes = mixed(names.slice(1, SCENES)), others = mixed(names.slice(SCENES));
       const next = (n) => [...scenes.splice(0, n), ...others.splice(0, n)];
-      steps.push(async () => this.take(await this.handful(['', ...next(3)], 10)));
+      if (!this.home) steps.push(async () => this.take(await this.handful(['', ...next(3)], 10)));
       while (scenes.length || others.length) { const some = next(2); steps.push(async () => this.take(await this.handful(some, 10))); }
     }
     if (sites[site]?.depo) steps.push(async () => {
@@ -397,12 +400,11 @@ export class Feed {
       const rest = (await topicsOf(shape, term, 60)).slice(6);
       while (rest.length) { const some = rest.splice(-4); this.steps.unshift(async () => this.take((await Promise.all(some.map((t) => topicFile(shape, t)))).flat().filter((o) => matches(o.n, term)))); }
     });
-    // Konunun kendisi bitince yakın konularla sürer; yazılan aramalarda yalnız çok yakınlarıyla ve canlı sitelerden sonra.
-    const onward = async () => {
-      const more = await nearby(shape, topic[0], this.mix ? 0.01 : 0.06);
+    // Kategorilerde konunun kendisi bitince yakın konularla sürer; yazılan aramaya alakasız resim karışmasın.
+    if (this.mix && term && topic && !sites[site]?.depo) steps.push(async () => {
+      const more = await nearby(shape, topic[0], 0.01);
       this.steps.unshift(...more.map((t) => async () => this.take(await topicFile(shape, t))));
-    }, wide = term && topic && !sites[site]?.depo;
-    if (wide && this.mix) steps.push(onward);
+    });
     const few = () => !this.t.wide && !this.cut && this.walls.length + this.queue.length + this.spare.length < FEW;
     if (term) steps.push(Object.assign(async () => { if (few()) await this.cutOut(); }, { sirali: true }));
     // Tek site ya da tek renk gezilirken öteki konulardaki resimler de gelir.
@@ -413,7 +415,6 @@ export class Feed {
     } else if ((site || color) && !term) for (const [t] of mixed(konular.slice(1, 120))) steps.push(async () => this.take(await topicFile(shape, t)));
     const open = readable().filter((s) => from(site, s)).map((s) => [s, 1]);
     while (open.length) steps.push(this.ask(open.splice(0, 11)));
-    if (wide && !this.mix) steps.push(onward);
     return steps;
   }
 

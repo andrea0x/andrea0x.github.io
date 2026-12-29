@@ -143,37 +143,15 @@ function save() {
   writeFileSync(`${OUT}/durum.json`, JSON.stringify(state));
 }
 
-const ids = (ONLY ? ONLY.split(',') : Object.keys(sites)).filter((id) => !sites[id].arsiv);
+const ids = (ONLY ? ONLY.split(',') : Object.keys(sites)).filter((id) => !sites[id].arsiv && !sites[id].depo);
 const timer = setInterval(save, 240000);
 await Promise.race([Promise.all(ids.map((id) => scan(id))), sleep(deadline - Date.now() + 60000)]);
 clearInterval(timer);
 save();
 
-/** Konu olmayan kelimeler için: kelime → adında o kelime geçen resimlerin en çok bulunduğu konular */
-const names = konular.map((k) => slug(k[0]) || 'one-cikan'), index = {};
-let total = 0;
-const unique = new Set();
-for (const shape of Object.keys(SHAPES)) {
-  const counts = new Map();
-  names.forEach((name, i) => {
-    for (const all of Object.values(load(`${OUT}/${shape}/${name}.json`))) for (const o of all) {
-      total++;
-      unique.add(o.f);
-      for (const w of new Set(o.n.toLowerCase().split(/[^\p{L}\p{N}]+/u).map(single))) {
-        if (w.length < 2 || NOISE.has(w) || /^\d+$/.test(w)) continue;
-        const c = counts.get(w) ?? counts.set(w, new Map()).get(w);
-        c.set(i, (c.get(i) ?? 0) + 1);
-      }
-    }
-  });
-  index[shape] = Object.fromEntries([...counts].filter(([, c]) => [...c.values()].reduce((a, b) => a + b, 0) >= 2)
-    .map(([w, c]) => [w, [...c].sort((a, b) => b[1] - a[1]).slice(0, 5).map((x) => x[0])]).sort((a, b) => (a[0] < b[0] ? -1 : 1)));
-}
-writeFileSync(`${OUT}/kelimeler.json`, JSON.stringify(index));
-writeFileSync(`${OUT}/zaman.json`, JSON.stringify({ zaman: new Date().toISOString(), resim: unique.size }));
 writeFileSync(`${OUT}/durum.json`, JSON.stringify(state));
 
 for (const id of ids) { const r = report[id]; console.log(`${id.padEnd(10)} ${String(r.konu).padStart(4)} konu ${String(r.resim).padStart(6)} resim ${r.hata}`); }
-console.log(`toplam ${total} kayıt, ${unique.size} ayrı resim, ${((Date.now() - started) / 6e4).toFixed(1)} dk`);
+console.log(`${((Date.now() - started) / 6e4).toFixed(1)} dk`);
 if (closed.size) console.log('robots.txt kapalı:', [...closed].join(' '));
 process.exit(0);

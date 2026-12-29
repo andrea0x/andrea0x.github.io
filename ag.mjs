@@ -32,6 +32,7 @@ export function rules(origin) {
     try { const r = await request(origin + '/robots.txt'); if (r.code === 200) body = r.body.toString(); } catch { /* yoksa serbest */ }
     if (body.trimStart().startsWith('<')) body = '';
     const groups = new Map();
+    const maps = [];
     let agents = [], open = false, delay = 0;
     for (const raw of body.split('\n')) {
       const line = raw.split('#')[0].trim(), at = line.indexOf(':');
@@ -45,10 +46,11 @@ export function rules(origin) {
       } else if (key === 'allow' || key === 'disallow') {
         open = false;
         if (value) for (const a of agents) groups.get(a).push([value, key === 'allow']);
-      } else if (key === 'crawl-delay' && agents.includes('*')) delay = Math.min(+value || 0, 10);
+      } else if (key === 'sitemap') maps.push(value);
+      else if (key === 'crawl-delay' && agents.includes('*')) delay = Math.min(+value || 0, 10);
     }
     const mine = groups.get(AGENT.split('/')[0].toLowerCase()) ?? groups.get('*') ?? [];
-    return { delay, list: mine.map(([p, ok]) => ({ ok, size: p.length, re: new RegExp('^' + p.replace(/\$$/, '').split('*').map((x) => x.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + (p.endsWith('$') ? '$' : '')) })) };
+    return { delay, maps, list: mine.map(([p, ok]) => ({ ok, size: p.length, re: new RegExp('^' + p.replace(/\$$/, '').split('*').map((x) => x.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + (p.endsWith('$') ? '$' : '')) })) };
   })());
   return robots.get(origin);
 }

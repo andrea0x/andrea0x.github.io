@@ -6,6 +6,7 @@ import { slug } from './motor.js';
 import { COLORS } from './renk.js';
 import { backdrop } from './sahne.js';
 import { openWall } from './onizleme.js';
+import { KINDS, DISCORD, HOME, usable } from './discord.js';
 import { welcome, settings, chooseSite, chooseColor } from './ayarlar.js';
 
 /** Türkçe ad, aranacak İngilizcesi, simge */
@@ -17,6 +18,7 @@ const CATEGORIES = [
   ['Çiçek', 'flowers', 'cicek'], ['Futbol', 'football', 'futbol'], ['Kış', 'winter', 'kis'],
 ];
 const TOP = CATEGORIES[0];
+const cats = () => (S.discord ? DISCORD : CATEGORIES), top = () => cats()[0];
 /** Birkaç arama varken sonuçlar bu kadarlık bölümler hâlinde sırayla dizilir. */
 const CHUNK = 12;
 const MOST = 6;
@@ -26,8 +28,9 @@ const phone = () => innerWidth < 720;
 
 const grids = [];
 class Grid {
-  constructor(box, onEnd = () => {}) {
-    Object.assign(this, { box, onEnd, blocks: [], items: [], alive: new Map(), width: 0, height: 0, blank: 0 });
+  /** [kind]: resimler Discord için mi kesilecek? */
+  constructor(box, onEnd = () => {}, kind = () => null) {
+    Object.assign(this, { box, onEnd, kind, blocks: [], items: [], alive: new Map(), width: 0, height: 0, blank: 0 });
     new ResizeObserver(() => { if (box.clientWidth && box.clientWidth !== this.width) this.layout(); }).observe(box);
     grids.push(this);
   }
@@ -37,9 +40,10 @@ class Grid {
   order = () => this.blocks.flatMap((b) => b.walls);
 
   layout() {
-    const W = (this.width = this.box.clientWidth), t = target(), small = phone(), gap = small ? 10 : 14;
+    const W = (this.width = this.box.clientWidth), t = target(this.kind()), small = phone(), gap = small ? 10 : 14, tall = !(t.kes ? t.kes[0] >= t.kes[1] : t.wide), shape = t.kes ?? [t.w, t.h];
+    this.y = t.y;
     if (!W) return;
-    const min = t.wide ? 260 : small ? 150 : W > 1100 ? 205 : 172, n = Math.max(t.wide ? 1 : 2, Math.floor((W + gap) / (min + gap))), w = (W - gap * (n - 1)) / n;
+    const min = t.kes?.[0] === t.kes?.[1] && t.kes ? (small ? 104 : 150) : !tall ? (t.kes?.[1] === 480 ? 300 : 260) : small ? 150 : W > 1100 ? 205 : 172, n = Math.max(!tall && t.kes?.[0] !== t.kes?.[1] ? 1 : !tall && !t.kes ? 1 : 2, Math.floor((W + gap) / (min + gap))), w = (W - gap * (n - 1)) / n;
     const cols = Array(n).fill(0);
     /** Kapak için istenecek genişlik; birkaç sabit değer, hazır küçültülmüşler tekrar kullanılsın diye */
     this.cover = [400, 640, 900].find((x) => x >= w * Math.min(devicePixelRatio || 1, 2.5) * 0.9) ?? 900;
@@ -52,13 +56,13 @@ class Grid {
         cols.fill(y + 56);
       }
       for (const o of b.walls) {
-        const c = cols.indexOf(Math.min(...cols)), height = Math.round((w * o.h) / o.w);
+        const c = cols.indexOf(Math.min(...cols)), height = Math.round(t.kes ? (w * shape[1]) / shape[0] : (w * o.h) / o.w);
         put(o, () => this.tile(o), c * (w + gap), cols[c], w, height);
         cols[c] += height + gap;
       }
     }
     for (let i = 0; i < this.blank; i++) {
-      const c = cols.indexOf(Math.min(...cols)), height = Math.round((w * t.h) / t.w * (i % 3 === 1 ? 0.86 : 1));
+      const c = cols.indexOf(Math.min(...cols)), height = Math.round((w * shape[1]) / shape[0] * (i % 3 === 1 && !t.kes ? 0.86 : 1));
       put(i, () => h('div.iskelet'), c * (w + gap), cols[c], w, height);
       cols[c] += height + gap;
     }
@@ -90,7 +94,8 @@ class Grid {
 
   tile(o) {
     const img = cover(h('img', { alt: '', draggable: false }), o, this.cover, () => this.lose(o)), name = title(o);
-    return h('article.kare', null, h('button.ac', { 'aria-label': `${name || 'Duvar kâğıdı'}, ${siteName(o)}`, onclick: () => openWall(o, this.order) }, img),
+    if (this.y !== undefined) img.style.objectPosition = `50% ${this.y * 100}%`;
+    return h('article.kare', null, h('button.ac', { 'aria-label': `${name || 'Duvar kâğıdı'}, ${siteName(o)}`, onclick: () => openWall(o, this.order, this.kind()) }, img),
       name && h('span.ad', null, name), h('span.rozet', null, badge(o)), heart(o));
   }
 
@@ -121,14 +126,34 @@ const visible = () => (S.focus ? [S.focus] : S.feeds);
 let serial = 0;
 function show(feeds, category = null) {
   serial++;
-  S.feeds = feeds.map((f) => new Feed(f.label, f.term).begin(target(), near(), S.site, S.color, !!category));
+  S.feeds = feeds.map((f) => Object.assign(new Feed(f.label, f.term), S.discord && { home: HOME, usable }).begin(target(S.discord), !!S.discord || near(), S.site, S.color, !!category));
   S.category = category;
   S.focus = null;
   scrollTo(0, 0);
   draw();
   load();
 }
-export const restart = () => show(S.feeds.length ? S.feeds : [new Feed(TOP[0], TOP[1])], S.feeds.length ? S.category : TOP);
+export const restart = () => show(S.feeds.length ? S.feeds : [new Feed(top()[0], top()[1])], S.feeds.length ? S.category : top());
+
+/** Keşfet ile Discord ayrı sayfalar gibi durur: her biri kendi aramasını ve yerini hatırlar. */
+const pages = {};
+function turn(kind) {
+  const now = () => JSON.stringify([S.site, S.color, S.device, near()]), name = (k) => (k ? 'discord' : 'kesfet');
+  if (kind === S.discord) return;
+  const other = !kind !== !S.discord;
+  if (other) pages[name(S.discord)] = { feeds: S.feeds, category: S.category, focus: S.focus, kind: S.discord, y: scrollY, key: now() };
+  S.discord = kind;
+  if (kind) { S.kind = kind; keep.set('discord', kind); }
+  frame();
+  if (!other) return restart();
+  const old = pages[name(kind)];
+  if (!old || !old.feeds.length) return show([new Feed(top()[0], top()[1])], top());
+  Object.assign(S, { feeds: old.feeds, category: old.category, focus: old.focus });
+  if (old.key !== now() || old.kind !== kind) return restart();
+  draw();
+  scrollTo(0, old.y);
+  load();
+}
 
 /** Görünen her aramaya bir bölüm daha ekler. */
 function load(ask = false) {
@@ -189,21 +214,21 @@ function refresh() {
 let grid, liked;
 function draw() {
   const feeds = visible(), busy = feeds.some((f) => f.busy || (!f.steps && !f.paused));
-  hero(S.category === TOP ? S.feeds[0] : null);
+  if (S.discord) kinds(); else hero(S.category === TOP ? S.feeds[0] : null);
   const list = blocks(), empty = !list.some((b) => b.walls.length);
-  grid.set(empty ? [] : list, empty && busy ? (target().wide ? 9 : 12) : 0);
+  grid.set(empty ? [] : list, empty && busy ? (target(S.discord).wide ? 9 : 12) : 0);
   tags();
   chips();
   foot(feeds, busy, empty);
-  if (S.category !== TOP && feeds[0]?.walls[0]) live(feeds[0].walls[0]);
+  if (S.category !== top() && feeds[0]?.walls[0]) live(feeds[0].walls[0]);
 }
 
 function foot(feeds, busy, empty) {
   const none = feeds.filter((f) => f.done && !f.walls.length), offline = none.length && !navigator.onLine;
   const notes = [
     feeds.some((f) => f.walls.some((o) => o.kesik)) && 'Dik resim az olduğu için bazıları yatay resimlerin ortasından ekranına göre kesildi.',
-    feeds.some((f) => f.widened) && 'Tam oranda az sonuç olduğu için yakın oranlılar da eklendi; ekranda kenarlarından biraz kesilir.',
-    !near() && feeds.some((f) => f.done && !f.widened && f.walls.length) && 'Daha fazlası için yukarıdan “Yakın oranlar”ı aç; o resimler kenarlarından biraz kesilir.',
+    !S.discord && feeds.some((f) => f.widened) && 'Tam oranda az sonuç olduğu için yakın oranlılar da eklendi; ekranda kenarlarından biraz kesilir.',
+    !S.discord && !near() && feeds.some((f) => f.done && !f.widened && f.walls.length) && 'Daha fazlası için yukarıdan “Yakın oranlar”ı aç; o resimler kenarlarından biraz kesilir.',
   ].filter(Boolean);
   $('son').replaceChildren(...[
     busy && !empty && h('div.donen', { role: 'progressbar', 'aria-label': 'Yükleniyor' }),
@@ -233,20 +258,25 @@ function frame() {
   const input = h('input', { id: 'ara', type: 'search', enterKeyHint: 'search', autocomplete: 'off', autocapitalize: 'none', spellcheck: false, 'aria-label': 'Ara', oninput: suggest, onfocus: suggest, value: old });
   const part = (on, pick, ...kids) => h('button.bolum', { ...pressed(on), onclick: () => { if (!on) aim({ ...d, ...pick }); } }, ...kids);
   const shape = (tall) => { const i = h('i.ekran'); Object.assign(i.style, { width: tall ? '12px' : '19px', height: tall ? '19px' : '12px' }); return i; };
-  $('ust').replaceChildren(
+  $('ust').replaceChildren(...[
     h('form', { role: 'search', onsubmit: (e) => { e.preventDefault(); search(input.value); } },
       h('div.ara.cam', null, h('button.yuvar', { type: 'submit', 'aria-label': 'Ara' }, icon('ara')), input, h('button.yuvar', { id: 'sil', type: 'button', 'aria-label': 'Temizle', onclick: () => { input.value = ''; suggest(); input.focus(); } }, icon('kapat', 20))),
       h('div.oneri', { id: 'oneri', hidden: true })),
-    h('div.hedef.cam', null,
+    !S.discord && h('div.hedef.cam', null,
       h('button', { 'aria-label': `Cihaz: ${x.ad}. Değiştir`, onclick: () => welcome() }, icon(x.simge, 21), h('span.uzun', null, x.ad), icon('asagi', 18)),
       d.tur === 'tablet' && [part(!d.dikey, { dikey: false }, shape(false), 'Yatay'), part(d.dikey, { dikey: true }, shape(true), 'Dikey')],
-      d.tur === 'masaustu' && Object.keys(SCREENS).map((k) => part(d.boy === k, { boy: k }, k))));
+      d.tur === 'masaustu' && Object.keys(SCREENS).map((k) => part(d.boy === k, { boy: k }, k)))].filter(Boolean));
   $('sekmeler').hidden = false;
-  $('sekmeler').replaceChildren(h('img.logo', { src: 'dosya/logo.svg', alt: 'Duvar' }), ...[['kesfet', 'Keşfet', 'kesfet'], ['favoriler', 'Favoriler', 'kalp'], ['ayarlar', 'Ayarlar', 'ayar']].map(([k, label, name]) => {
+  $('sekmeler').replaceChildren(h('img.logo', { src: 'dosya/logo.svg', alt: 'Duvar' }), ...[['kesfet', 'Keşfet', 'kesfet'], ['discord', 'Discord', 'discord'], ['favoriler', 'Favoriler', 'kalp'], ['ayarlar', 'Ayarlar', 'ayar']].map(([k, label, name]) => {
     const b = h('button', { onclick: () => go(k) }, h('span', null, icon(name, 23)), label);
-    if (S.tab === k) b.setAttribute('aria-current', 'page');
+    b.dataset.sekme = k;
     return b;
   }));
+  mark();
+}
+function mark() {
+  const now = S.tab === 'kesfet' && S.discord ? 'discord' : S.tab;
+  for (const b of $('sekmeler').querySelectorAll('button')) if (b.dataset.sekme === now) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
 }
 
 /** Yüklenirken sayfa sık sık çizilir; içeriği değişmeyen sıraya dokunulmaz ki o an basılan düğme boşa gitmesin. */
@@ -262,7 +292,7 @@ function tags() {
   const words = (S.focus ?? S.feeds.at(-1)).label;
   box.replaceChildren(...S.feeds.map((f) => h('span.cip.arama', pressed(!S.focus || S.focus === f),
     h('button', { onclick: () => { if (S.feeds.length > 1) { S.focus = S.focus === f ? null : f; scrollTo(0, 0); draw(); load(); } } }, h('b', null, f.label), f.term && lower(f.term) !== lower(f.label) && h('span.ing', null, ` + ${f.term}`)),
-    h('button.sil', { 'aria-label': `${f.label} aramasını sil`, onclick: () => { const rest = S.feeds.filter((x) => x !== f); if (rest.length) show(rest); else pick(TOP); } }, icon('kapat', 18)))),
+    h('button.sil', { 'aria-label': `${f.label} aramasını sil`, onclick: () => { const rest = S.feeds.filter((x) => x !== f); if (rest.length) show(rest); else pick(top()); } }, icon('kapat', 18)))),
   h('a.yazi', { href: `https://www.pinterest.com/search/pins/?q=${encodeURIComponent(words + ' wallpaper')}`, target: '_blank', rel: 'noopener noreferrer' }, icon('ac', 17), 'Pinterest’te aç'));
 }
 
@@ -270,18 +300,29 @@ function pick(c) { show([new Feed(c[0], c[1])], c); }
 function chips() {
   const box = $('konular'), at = box.scrollLeft;
   if (S.category) $('ara').placeholder = 'Ara: araba, dağ, uzay…';
-  if (!fresh(box, S.site, S.color, near(), CATEGORIES.indexOf(S.category), Object.keys(sites).length)) return;
-  const names = Object.fromEntries(CATEGORIES.map((c) => [c[0], 1]));
+  if (!fresh(box, !!S.discord, S.site, S.color, near(), cats().indexOf(S.category), Object.keys(sites).length)) return;
+  const names = Object.fromEntries(cats().map((c) => [c[0], 1]));
   const chip = (on, label, name, onclick, ...more) => h('button.cip' + (label in names ? '' : '.ayar'), { ...pressed(on), onclick }, icon(name, 19), label, ...more);
   box.replaceChildren(
     chip(S.site, siteTitle(S.site) ?? `${Object.keys(sites).length} site`, 'site', chooseSite, icon('asagi', 18)),
-    chip(near(), 'Yakın oranlar', near() ? 'tamam' : 'oran', () => { near(!near()); restart(); }), 
+    S.discord ? '' : chip(near(), 'Yakın oranlar', near() ? 'tamam' : 'oran', () => { near(!near()); restart(); }), 
     chip(S.color, S.color ? COLORS[S.color][0] : 'Renk', 'renk', chooseColor, S.color ? h('i.nokta', { '--nokta': COLORS[S.color][1] }) : icon('asagi', 18)), h('i.ayrac'),
-    ...CATEGORIES.map((c) => chip(S.category === c, c[0], c[2], () => pick(c))));
+    ...cats().map((c) => chip(S.category === c, c[0], c[2], () => pick(c))));
   box.scrollLeft = at;
 }
 
 // ── Öne çıkanların başındaki büyük resimler ──
+
+/** Discord sayfasının başı: neyi değiştirecek? */
+function kinds() {
+  const box = $('vitrin');
+  shown = undefined;
+  clearInterval(ticking);
+  if (box.kind === S.discord && box.querySelector('.turler')) return;
+  box.kind = S.discord;
+  box.replaceChildren(h('div.turler', { role: 'group', 'aria-label': 'Discord’da nerede kullanacaksın?' }, Object.entries(KINDS).map(([k, x]) =>
+    h('button.tur.cam', { ...pressed(S.discord === k), onclick: () => turn(k) }, h('i.sekil.' + k, { 'aria-hidden': 'true' }), h('span', null, h('b', null, x.ad), h('small', null, `${x.resmi} · ${x.not}`))))));
+}
 
 let shown = null, ticking = 0;
 function stars(feed) {
@@ -370,19 +411,23 @@ function favorites() {
 addEventListener('favoriler', () => { if (S.tab === 'favoriler') favorites(); });
 
 const places = {};
-function go(tab) {
-  if (tab === S.tab) {
+function go(name) {
+  const tab = name === 'discord' ? 'kesfet' : name, kind = name === 'discord' ? S.kind : null;
+  if (tab === S.tab && (tab !== 'kesfet' || !kind === !S.discord)) {
     // Çok aşağıdan dönerken yolun çoğu atlanır, yalnız son kısmı kayarak gelir.
     if (scrollY > 2 * innerHeight) scrollTo(0, 1.5 * innerHeight);
     return scrollTo({ top: 0, behavior: 'smooth' });
   }
-  places[S.tab] = scrollY;
-  S.tab = tab;
-  for (const x of ['kesfet', 'favoriler', 'ayarlar']) $(x).hidden = x !== tab;
-  $('sekmeler').querySelectorAll('button').forEach((b, i) => { if (['kesfet', 'favoriler', 'ayarlar'][i] === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-  if (tab === 'favoriler') { liked?.box.remove(); favorites(); }
-  if (tab === 'ayarlar') settings();
-  scrollTo(0, tab === 'ayarlar' ? 0 : places[tab] ?? 0);
+  if (tab !== S.tab) {
+    places[S.tab] = scrollY;
+    S.tab = tab;
+    for (const x of ['kesfet', 'favoriler', 'ayarlar']) $(x).hidden = x !== tab;
+    if (tab === 'favoriler') { liked?.box.remove(); favorites(); }
+    if (tab === 'ayarlar') settings();
+    scrollTo(0, tab === 'ayarlar' ? 0 : places[tab] ?? 0);
+  }
+  if (tab === 'kesfet' && !kind !== !S.discord) turn(kind);
+  mark();
   paint();
   for (const g of grids) g.paint();
 }
@@ -399,7 +444,7 @@ const AWAY = 10 * 60000;
 let left = 0;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { left = Date.now(); return; }
-  if (left && Date.now() - left > AWAY && navigator.onLine && ready && S.category === TOP && S.tab === 'kesfet' && !depth() && scrollY < innerHeight) restart();
+  if (left && Date.now() - left > AWAY && navigator.onLine && ready && S.category === top() && S.tab === 'kesfet' && !depth() && scrollY < innerHeight) restart();
 });
 addEventListener('online', () => { if (visible().some((f) => f.done && !f.walls.length)) restart(); });
 
@@ -410,7 +455,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 async function boot() {
   try {
     await start();
-    grid = new Grid($('liste'), load);
+    grid = new Grid($('liste'), load, () => S.discord);
     ready = true;
     // Soru henüz yanıtlanmadıysa aramayı yanıt başlatır.
     if (S.device) { frame(); restart(); }

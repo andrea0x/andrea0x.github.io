@@ -282,3 +282,86 @@ img.geldi { opacity: 1 !important; }
 noscript { display: grid; place-items: center; min-height: 100vh; padding: 30px; text-align: center; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; transition-duration: .01s !important; } }
+
+/* ── Discord ── */
+.turler { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 0 var(--yan) 6px; }
+.tur { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: var(--pano); text-align: left; transition: background .2s, color .2s; }
+.tur b { display: block; font-size: 16px; font-weight: 600; }
+.tur small { display: block; color: var(--soluk); font-size: 13px; line-height: 1.35; }
+.tur[aria-pressed=true] { background: var(--kap); color: var(--acik); }
+.tur[aria-pressed=true] small { color: inherit; opacity: .8; }
+.sekil { position: relative; flex: none; width: 46px; height: 34px; border-radius: 7px; background: rgba(255, 255, 255, .13); overflow: hidden; }
+.sekil::before { content: ''; position: absolute; background: var(--ana); }
+.sekil.profil::before { inset: 0 0 auto; height: 16px; }
+.sekil.profil::after { content: ''; position: absolute; left: 5px; top: 10px; width: 12px; height: 12px; border-radius: 50%; background: #e9edf7; }
+.sekil.avatar::before { left: 50%; top: 50%; width: 24px; height: 24px; margin: -12px; border-radius: 50%; }
+.sekil.sunucu::before { inset: 0 0 auto; height: 21px; }
+.sekil.davet::before { inset: 0; }
+.sekil.davet::after { content: ''; position: absolute; inset: 9px 13px; border-radius: 4px; background: #101626; }
+@media (max-width: 1099px) { .turler { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 719px) { .turler { gap: 8px; } .tur { padding: 10px; gap: 10px; border-radius: 16px; } .tur b { font-size: 14px; } .tur small { font-size: 11.5px; } .sekil { width: 36px; height: 27px; } .sekil.profil::before { height: 13px; } .sekil.profil::after { top: 8px; width: 10px; height: 10px; } .sekil.sunucu::before { height: 17px; } .sekil.avatar::before { width: 20px; height: 20px; margin: -10px; } .sekil.davet::after { inset: 7px 10px; } }
+
+.dbox { align-items: start !important; }
+.discord { position: relative; width: min(400px, calc(100vw - 40px)); margin-top: calc(74px + var(--ustbosluk)); display: grid; gap: 12px; }
+.discord.sunucu { width: min(430px, calc(100vw - 40px)); }
+.discord.davet { width: min(600px, calc(100vw - 40px), 78vh); }
+.dkart { position: relative; overflow: hidden; border-radius: 16px; background: #14161d; box-shadow: 0 0 0 1px rgba(255, 255, 255, .1), 0 30px 80px rgba(0, 0, 0, .55); }
+.kayar { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.kayar:active { cursor: grabbing; }
+.tutmac { position: relative; aspect-ratio: var(--oran); overflow: hidden; background: rgba(255, 255, 255, .08); }
+.tutmac > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.tutmac canvas { opacity: 0; transition: opacity .3s; }
+.tutmac canvas.geldi { opacity: 1; }
+.dprofil { container-type: inline-size; }
+.dprofil > .tutmac, .dbos { aspect-ratio: 17 / 6; background: linear-gradient(120deg, var(--kap), var(--derin)); }
+.dbos img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.yuz { position: relative; width: 30.67cqi; height: 30.67cqi; margin: -16.6cqi 0 0 3.4cqi; border-radius: 50%; border: 2cqi solid #14161d; background: #14161d; }
+.yuz > :not(.durum) { display: grid; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.yuz .harf { font-size: 11cqi; }
+.yuz .durum { position: absolute; right: -.6cqi; bottom: -.6cqi; width: 9.3cqi; height: 9.3cqi; border: 2cqi solid #14161d; }
+.durum { border-radius: 50%; background: #3ba55d; }
+.harf { display: grid; place-items: center; background: var(--ana); color: var(--derin); font-weight: 600; }
+.dyazi { padding: 6px 5.4% 5.4%; }
+.dad { display: block; width: 100%; padding: 2px 6px; margin-left: -6px; border: 0; border-radius: 8px; background: none; font-size: 21px; font-weight: 600; user-select: text; -webkit-user-select: text; }
+.dad:hover, .dad:focus { background: rgba(255, 255, 255, .07); outline: none; }
+.dad::placeholder { color: inherit; opacity: .75; }
+.dyazi small { color: var(--soluk); font-size: 14px; }
+.dkutu { display: grid; gap: 8px; margin-top: 10px; padding: 12px; border-radius: 10px; background: rgba(255, 255, 255, .05); }
+.cizgi { height: 8px; width: var(--en); border-radius: 9px; background: rgba(255, 255, 255, .13); }
+.cizgi.koyu2 { background: rgba(255, 255, 255, .3); }
+.dyuz { flex: none; width: 40px; height: 40px; }
+.dyuz > * { display: grid; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.dsohbet { display: flex; gap: 14px; padding: 12px 16px; border-radius: 12px; }
+.dsohbet p { display: flex; align-items: baseline; gap: 8px; margin: 0; padding: 0; }
+.dsohbet b { font-weight: 600; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 210px; }
+.dsohbet small { color: var(--soluk); font-size: 12px; }
+.dsohbet span { font-size: 15px; }
+.dsohbet .harf { font-size: 18px; }
+.dsunucu { display: grid; grid-template-columns: 72px 1fr; background: #0f1117; }
+.dsunucu > :last-child { background: #14161d; }
+.dsol { display: grid; justify-items: center; align-content: start; gap: 10px; padding: 14px 0; }
+.dsol > i { width: 46px; height: 46px; border-radius: 50%; background: rgba(255, 255, 255, .08); }
+.dsol .dyuz { position: relative; width: 48px; height: 48px; }
+.dsol .dyuz > * { border-radius: 15px; }
+.dsol .dyuz::before { content: ''; position: absolute; left: -12px; top: 6px; width: 4px; height: 36px; border-radius: 0 4px 4px 0; background: #fff; }
+.dust { position: relative; }
+.dust > b { position: absolute; inset: 0 0 auto; padding: 13px 16px 36px; font-size: 16px; font-weight: 600; background: linear-gradient(rgba(0, 0, 0, .6), transparent); pointer-events: none; }
+.dkanal { display: grid; gap: 2px; padding: 12px 8px; color: var(--soluk); }
+.dkanal span { padding: 6px 10px; border-radius: 6px; }
+.dkanal em { font-style: normal; opacity: .6; margin-right: 8px; }
+.dkanal .sec { background: rgba(255, 255, 255, .09); color: #fff; }
+.ddavet { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: min(60%, 260px); padding: 16px; border-radius: 12px; background: rgba(20, 22, 29, .95); text-align: center; display: grid; justify-items: center; pointer-events: none; }
+.ddavet .dyuz > * { border-radius: 13px; }
+.ddavet small { color: var(--soluk); font-size: 11.5px; margin-top: 6px; }
+.ddavet b { font-size: 16px; }
+.ddavet > span { display: flex; align-items: center; gap: 5px; color: var(--soluk); font-size: 11.5px; }
+.ddavet .durum { width: 7px; height: 7px; }
+.ddavet em { width: 100%; margin-top: 9px; padding: 6px; border-radius: 7px; background: var(--ana); color: var(--derin); font-style: normal; font-size: 12.5px; font-weight: 600; }
+.dtur { display: flex; padding: 4px; border-radius: 99px; background: rgba(255, 255, 255, .1); }
+.dtur button { height: 38px; padding: 0 15px; border-radius: 99px; font-size: 14.5px; font-weight: 500; }
+.dtur button[aria-pressed=true] { background: var(--kap); color: var(--acik); }
+.dyakin { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 180px; max-width: 320px; color: rgba(255, 255, 255, .8); }
+.yakinlik { flex: 1; min-width: 0; height: 38px; accent-color: var(--ana); }
+.benzer.kisa button { height: 84px; }
+@media (max-width: 719px) { .dtur { width: 100%; } .dtur button { flex: 1; padding: 0; } .dyakin { max-width: none; } .dbox .benzer { margin-top: 10px; } .discord { width: min(340px, calc(100vw - 40px)); margin-top: calc(68px + var(--ustbosluk)); gap: 8px; } .discord.davet, .discord.sunucu { width: calc(100vw - 40px); } .discord .dkutu, .dkanal span:nth-child(n+3), .dsol > i:nth-child(n+4) { display: none; } .dsunucu { grid-template-columns: 60px 1fr; } .dad { font-size: 18px; } .dsohbet { padding: 9px 14px; } .dbox .onalt { padding-top: 30px; } .dbox .onalt h2 { font-size: 19px; -webkit-line-clamp: 1; } .dbox .onalt .isler:not(.turu) > :not(.esas) { display: none; } }
+@media (max-width: 719px) { #sekmeler button { width: 74px; } }

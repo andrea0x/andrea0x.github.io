@@ -16,7 +16,7 @@ concurrency:
 jobs:
   tara:
     runs-on: ubuntu-latest
-    timeout-minutes: 110
+    timeout-minutes: 150
     env:
       GH_TOKEN: ${{ github.token }}
       DAKIKA: ${{ inputs.dakika || '25' }}
@@ -34,7 +34,15 @@ jobs:
             rm -rf veri && mkdir veri && git archive FETCH_HEAD | tar x -C veri
           fi
       - name: Yeni resimleri listele
-        run: node tara.mjs --dakika "$DAKIKA"
+        run: |
+          # Kuralı elle yazılmış siteler ile depolar aynı anda gezilir; ayrı sitelere gidip ayrı dosyalara yazarlar.
+          node depo.mjs --dakika "$DAKIKA" & depo=$!
+          node tara.mjs --dakika "$DAKIKA"
+          wait $depo || echo "Depolar bu gece yenilenemedi, eskileri durur."
+      - name: Depoları konulara dağıt, arama dizinini kur
+        run: |
+          node depo.mjs --dagit
+          node dizin.mjs
       - name: Türk sitelerinin arşivini sürdür
         # Olmazsa eski arşiv durur.
         continue-on-error: true

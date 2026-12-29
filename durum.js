@@ -1,6 +1,7 @@
 /** Kullanıcının seçimleri ve resimlerin aranacağı ekran */
 import { Target, expand } from './motor.js';
 import { keep, id, sites } from './arama.js';
+import { KINDS, frameOf } from './discord.js';
 
 const long = Math.max(screen.width, screen.height), short = Math.min(screen.width, screen.height);
 /** Sitenin şu an açık olduğu cihaz */
@@ -35,11 +36,15 @@ export const S = {
   picture: keep.get('resim', null),
   favorites: keep.get('favoriler', []),
   site: '', color: '', feeds: [], focus: null, category: null, tab: 'kesfet', live: null,
+  /** Keşfet sayfası Discord için mi: KINDS'taki türlerden biri ya da null */
+  discord: null, kind: keep.get('discord', 'profil'),
 };
 if (!DEVICES[S.device?.tur]) S.device = null;
+if (!KINDS[S.kind]) S.kind = 'profil';
 
-/** Resimlerin aranacağı ekran: bu cihazsa kendi ekranı, değilse o türün en yaygın ekranı */
-export function target() {
+/** Resimlerin aranacağı ekran: bu cihazsa kendi ekranı, değilse o türün en yaygın ekranı. [kind]: Discord'daki yeri */
+export function target(kind = null) {
+  if (kind) return frameOf(kind);
   const { tur, dikey, boy } = S.device ?? { tur: SELF, boy: '1080p' };
   if (tur === 'masaustu') { const x = SCREENS[boy] ?? SCREENS['1080p']; return new Target(x.w, x.h, x.en); }
   const k = devicePixelRatio || 1;
