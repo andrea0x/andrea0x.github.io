@@ -20,7 +20,7 @@ export const SCREENS = {
 };
 /** Vurgu renkleri: ad, ana, ikinci, koyu, kap, açık */
 export const ACCENTS = {
-  nane: ['Nane', '#6fe7c8', '#62b6ff', '#00382c', '#14493f', '#cffbee'],
+  nane: ['Nane', '#74e3d3', '#5b93ff', '#00342e', '#173b4a', '#d8f7f4'],
   gokyuzu: ['Gökyüzü', '#8cbbff', '#b79cff', '#06264f', '#1e3e6e', '#dce8ff'],
   menekse: ['Menekşe', '#c6a9ff', '#ff8fb8', '#2a1160', '#47347e', '#ede0ff'],
   gunbatimi: ['Gün batımı', '#ffab7d', '#ff6f91', '#4a1a08', '#6e3623', '#ffdfd0'],

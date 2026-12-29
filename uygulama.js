@@ -1,20 +1,20 @@
 /** Duvar: keşfet sayfası, listeler ve sayfanın iskeleti */
 import { $, h, icon, say, cover, firstOf, sized, title, badge, siteName, heart, cuttable, depth } from './arac.js';
 import { S, SELF, DEVICES, SCREENS, ACCENTS, target, near, restore } from './durum.js';
-import { Feed, FIRST, start, sites, siteTitle, konular, keep, id } from './arama.js';
+import { Feed, FIRST, see, start, sites, siteTitle, konular, keep, id } from './arama.js';
 import { slug } from './motor.js';
 import { COLORS } from './renk.js';
 import { backdrop } from './sahne.js';
 import { openWall } from './onizleme.js';
 import { welcome, settings, chooseSite, chooseColor } from './ayarlar.js';
 
-/** Türkçe ad, aranacak İngilizcesi, simge, renk */
+/** Türkçe ad, aranacak İngilizcesi, simge */
 const CATEGORIES = [
-  ['Öne çıkan', '', 'yildiz', '#ffd166'], ['Doğa', 'nature', 'doga', '#8bd17c'], ['Dağ', 'mountain', 'dag', '#c9b79c'], ['Deniz', 'ocean', 'deniz', '#6ec6ff'],
-  ['Orman', 'forest', 'orman', '#5dbb7b'], ['Uzay', 'space', 'uzay', '#b79cff'], ['Şehir', 'city', 'sehir', '#ffab73'], ['Gece', 'night', 'gece', '#9fb4ff'],
-  ['Hayvan', 'animals', 'hayvan', '#e0a87e'], ['Araba', 'car', 'araba', '#ff8a80'], ['Oyun', 'game', 'oyun', '#7fd1c0'], ['Anime', 'anime', 'anime', '#ff9ecf'],
-  ['Minimal', 'minimalist', 'minimal', '#d5dde3'], ['Soyut', 'abstract', 'soyut', '#ffb86b'], ['Siyah', 'black', 'siyah', '#ffffff'],
-  ['Çiçek', 'flowers', 'cicek', '#f7a8d0'], ['Futbol', 'football', 'futbol', '#a5e29b'], ['Kış', 'winter', 'kis', '#a8dcff'],
+  ['Öne çıkan', '', 'yildiz'], ['Doğa', 'nature', 'doga'], ['Dağ', 'mountain', 'dag'], ['Deniz', 'ocean', 'deniz'],
+  ['Orman', 'forest', 'orman'], ['Uzay', 'space', 'uzay'], ['Şehir', 'city', 'sehir'], ['Gece', 'night', 'gece'],
+  ['Hayvan', 'animals', 'hayvan'], ['Araba', 'car', 'araba'], ['Oyun', 'game', 'oyun'], ['Anime', 'anime', 'anime'],
+  ['Minimal', 'minimalist', 'minimal'], ['Soyut', 'abstract', 'soyut'], ['Siyah', 'black', 'siyah'],
+  ['Çiçek', 'flowers', 'cicek'], ['Futbol', 'football', 'futbol'], ['Kış', 'winter', 'kis'],
 ];
 const TOP = CATEGORIES[0];
 /** Birkaç arama varken sonuçlar bu kadarlık bölümler hâlinde sırayla dizilir. */
@@ -91,7 +91,7 @@ class Grid {
   tile(o) {
     const img = cover(h('img', { alt: '', draggable: false }), o, this.cover, () => this.lose(o)), name = title(o);
     return h('article.kare', null, h('button.ac', { 'aria-label': `${name || 'Duvar kâğıdı'}, ${siteName(o)}`, onclick: () => openWall(o, this.order) }, img),
-      h('span.rozet', null, badge(o)), name && h('span.ad', null, name), heart(o));
+      name && h('span.ad', null, name), h('span.rozet', null, badge(o)), heart(o));
   }
 
   /** Açılmayan resim: ekranda görünmüyorsa listeden çıkar, görünüyorsa yeri kaymasın diye boş kutu kalır. */
@@ -121,7 +121,7 @@ const visible = () => (S.focus ? [S.focus] : S.feeds);
 let serial = 0;
 function show(feeds, category = null) {
   serial++;
-  S.feeds = feeds.map((f) => new Feed(f.label, f.term).begin(target(), near(), S.site, S.color));
+  S.feeds = feeds.map((f) => new Feed(f.label, f.term).begin(target(), near(), S.site, S.color, !!category));
   S.category = category;
   S.focus = null;
   scrollTo(0, 0);
@@ -131,9 +131,10 @@ function show(feeds, category = null) {
 export const restart = () => show(S.feeds.length ? S.feeds : [new Feed(TOP[0], TOP[1])], S.feeds.length ? S.category : TOP);
 
 /** Görünen her aramaya bir bölüm daha ekler. */
-function load() {
+function load(ask = false) {
   const feeds = visible();
-  for (const f of feeds) if (!f.done && !f.busy) f.more(feeds.length > 1 ? CHUNK : 36, () => { if (S.feeds.includes(f)) refresh(); }).catch(() => {});
+  // Duran arama kendiliğinden baştan başlamaz; düğmeye basılınca ya da bu arada resim geldiyse sürer.
+  for (const f of feeds) if (!f.done && !f.busy && (!f.paused || ask || f.queue.length)) f.more(feeds.length > 1 ? CHUNK : 36, () => { if (S.feeds.includes(f)) refresh(); }).catch(() => {});
 }
 
 const lower = (s) => s.toLocaleLowerCase('tr');
@@ -187,7 +188,7 @@ function refresh() {
 
 let grid, liked;
 function draw() {
-  const feeds = visible(), busy = feeds.some((f) => f.busy || !f.steps);
+  const feeds = visible(), busy = feeds.some((f) => f.busy || (!f.steps && !f.paused));
   hero(S.category === TOP ? S.feeds[0] : null);
   const list = blocks(), empty = !list.some((b) => b.walls.length);
   grid.set(empty ? [] : list, empty && busy ? (target().wide ? 9 : 12) : 0);
@@ -208,8 +209,11 @@ function foot(feeds, busy, empty) {
     busy && !empty && h('div.donen', { role: 'progressbar', 'aria-label': 'Yükleniyor' }),
     ...(offline ? [h('p', null, 'İnternet bağlantısı yok.')] : none.map((f) => h('p', null, S.color ? `“${f.label}” için ${lower(COLORS[S.color][0])} resim bulunamadı.` : S.site ? `“${f.label}” ${siteTitle(S.site) ?? 'bu site'} listesinde yok. Bütün sitelerde aramayı dene.` : `“${f.label}” için bu ekrana uygun sonuç yok. Başka bir kelime dene.`))),
     none.length ? (S.color && !offline ? h('button.dugme', { onclick: () => { S.color = ''; restart(); } }, 'Bütün renklerde ara') : S.site && !offline ? h('button.dugme', { onclick: () => { S.site = ''; restart(); } }, 'Bütün sitelerde ara') : h('button.dugme', { onclick: restart }, 'Tekrar dene')) : null,
+    !busy && !offline && feeds.some((f) => f.paused) && h('p', null, empty ? 'Bağlantı yavaş, resimler gelmedi.' : 'Yeni resimler biraz geç geliyor.'),
+    !busy && !offline && feeds.some((f) => f.paused) && h('button.dugme', { onclick: () => { load(true); draw(); } }, icon('asagi', 20), 'Daha fazla yükle'),
+    !busy && !empty && feeds.every((f) => f.done) && [h('p', null, `Hepsi bu kadar: ${feeds.reduce((n, f) => n + f.walls.length, 0)} resim.`), h('button.dugme', { onclick: () => scrollTo({ top: 0, behavior: 'smooth' }) }, 'Yukarı çık')],
     notes.length && !busy && h('p.soluk', null, notes.join(' ')),
-  ].filter(Boolean));
+  ].flat().filter(Boolean));
 }
 
 // ── Üst çubuk, etiketler ──
@@ -267,12 +271,13 @@ function chips() {
   const box = $('konular'), at = box.scrollLeft;
   if (S.category) $('ara').placeholder = 'Ara: araba, dağ, uzay…';
   if (!fresh(box, S.site, S.color, near(), CATEGORIES.indexOf(S.category), Object.keys(sites).length)) return;
-  const chip = (on, label, name, color, onclick, ...more) => h('button.cip', { ...pressed(on), onclick, ...(color && { '--renk': color }) }, icon(name, 19), label, ...more);
+  const names = Object.fromEntries(CATEGORIES.map((c) => [c[0], 1]));
+  const chip = (on, label, name, onclick, ...more) => h('button.cip' + (label in names ? '' : '.ayar'), { ...pressed(on), onclick }, icon(name, 19), label, ...more);
   box.replaceChildren(
-    chip(S.site, siteTitle(S.site) ?? `${Object.keys(sites).length} site`, 'site', '', chooseSite, icon('asagi', 18)),
-    chip(near(), 'Yakın oranlar', near() ? 'tamam' : 'oran', '', () => { near(!near()); restart(); }), 
-    chip(S.color, S.color ? COLORS[S.color][0] : 'Renk', 'renk', '', chooseColor, S.color ? h('i.nokta', { '--nokta': COLORS[S.color][1] }) : icon('asagi', 18)), h('i.ayrac'),
-    ...CATEGORIES.map((c) => chip(S.category === c, c[0], c[2], c[3], () => pick(c))));
+    chip(S.site, siteTitle(S.site) ?? `${Object.keys(sites).length} site`, 'site', chooseSite, icon('asagi', 18)),
+    chip(near(), 'Yakın oranlar', near() ? 'tamam' : 'oran', () => { near(!near()); restart(); }), 
+    chip(S.color, S.color ? COLORS[S.color][0] : 'Renk', 'renk', chooseColor, S.color ? h('i.nokta', { '--nokta': COLORS[S.color][1] }) : icon('asagi', 18)), h('i.ayrac'),
+    ...CATEGORIES.map((c) => chip(S.category === c, c[0], c[2], () => pick(c))));
   box.scrollLeft = at;
 }
 
@@ -280,12 +285,12 @@ function chips() {
 
 let shown = null, ticking = 0;
 function stars(feed) {
-  const ok = (o) => cuttable(o) && Math.max(o.w, o.h) >= 2400 && !o.bad && title(o), first = FIRST[feed.shape];
-  const all = [...feed.walls, ...feed.queue].filter(ok), best = all.filter((o) => first.has(o.s)), by = new Map();
+  const ok = (least) => (o) => cuttable(o) && Math.max(o.w, o.h) >= least && !o.bad && title(o), first = FIRST[feed.shape], found = [...feed.walls, ...feed.queue];
+  const sharp = found.filter(ok(2400)), all = new Set(sharp.map((o) => o.s)).size > 3 ? sharp : found.filter(ok(1900)), best = all.filter((o) => first.has(o.s)), by = new Map();
   for (const o of best.length >= 12 ? best : all) { const g = by.get(o.s) ?? by.set(o.s, []).get(o.s); if (g.length < 2) g.push(o); }
-  // Birkaç siteden karışık, her gün başka resimler
-  const day = Math.floor(Date.now() / 864e5), mix = (s) => { let x = day; for (const c of s) x = Math.imul(x ^ c.charCodeAt(0), 0x01000193); return x >>> 0; };
-  const pool = [...by.values()].flat().sort((a, b) => mix(a.f) - mix(b.f)).slice(0, 7);
+  // Birkaç siteden karışık, her girişte başka resimler
+  const pool = [...by.values()].flat().map((o) => [Math.random(), o]).sort((a, b) => a[0] - b[0]).slice(0, 7).map((x) => x[1]);
+  see(pool);
   return pool.length >= 5 ? pool : null;
 }
 function hero(feed) {
@@ -389,6 +394,13 @@ addEventListener('keydown', (e) => {
   else if (e.key === '/' && !depth() && S.tab === 'kesfet' && !e.target.closest?.('input')) { e.preventDefault(); $('ara').focus(); }
 });
 addEventListener('pointerdown', (e) => { const box = $('oneri'); if (box && !box.hidden && !e.target.closest('#ust form')) box.hidden = true; });
+// Ana ekrana eklenmiş site kapatılmadan arkada bekler; bir süre sonra dönülünce de yeni resimler gelsin.
+const AWAY = 10 * 60000;
+let left = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { left = Date.now(); return; }
+  if (left && Date.now() - left > AWAY && navigator.onLine && ready && S.category === TOP && S.tab === 'kesfet' && !depth() && scrollY < innerHeight) restart();
+});
 addEventListener('online', () => { if (visible().some((f) => f.done && !f.walls.length)) restart(); });
 
 paint();

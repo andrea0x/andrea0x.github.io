@@ -2,7 +2,7 @@
 import { reader, Target, expand, keywords, matches, single, slug, unpack, plain, unsafe, enc, shrink, NOISE, rooted, says, plainWords } from './motor.js';
 import { SIDE, colors } from './renk.js';
 
-const json = async (url, more) => { const r = await fetch(url, more); if (!r.ok) throw new Error(r.status); return r.json(); };
+const json = async (url, more) => { const r = await fetch(url, { signal: AbortSignal.timeout(15000), ...more }); if (!r.ok) throw new Error(r.status); return r.json(); };
 export const keep = {
   get(k, or) { try { return JSON.parse(localStorage.getItem('duvar.' + k)) ?? or; } catch { return or; } },
   set(k, v) { try { localStorage.setItem('duvar.' + k, JSON.stringify(v)); } catch { /* özel gezinme: bu oturumluk */ } },
@@ -82,22 +82,36 @@ function topicFile(shape, topic) {
   if (!files.has(path)) files.set(path, list(path).then((all) => Object.entries(all).flatMap(([s, g]) => (sites[s] ? unpack(s, g) : [])), () => { files.delete(path); return []; }));
   return files.get(path);
 }
-/** Güncel liste okunamazsa siteyle gelen. Ağ bir an koptuysa bir kez daha denenir; dosya yoksa (404) ya da internet hiç yoksa beklenmez. */
+/** Tek bir sitenin bütün resimleri (depo.mjs) */
+function depot(shape, site) {
+  const path = `depo/${shape}/${site}.json`;
+  if (!files.has(path)) files.set(path, list(path).then((all) => unpack(site, all[site]), () => { files.delete(path); return []; }));
+  return files.get(path);
+}
+/**
+ * Güncel liste okunamazsa siteyle gelen. Ağ bir an koptuysa bir kez daha denenir; dosya yoksa (404) ya da internet hiç
+ * yoksa beklenmez. Yanıt 5 saniyede gelmezse siteyle gelen eskisi de istenir, hangisi önce gelirse o kullanılır.
+ */
 let slow = 0;
 async function list(path) {
-  for (const wait of [0, 900]) {
-    if (wait) await new Promise((r) => setTimeout(r, wait));
-    try { const all = await json(base + path, { signal: AbortSignal.timeout(15000) }); slow = 0; return all; } catch (e) {
-      if (e.name === 'TimeoutError' && ++slow > 1) base = 'veri/';
-      if (e.message === '404' || !navigator.onLine) break;
+  const old = () => json('veri/' + path), newer = async () => {
+    for (const wait of [0, 900]) {
+      if (wait) await sleep(wait);
+      try { const all = await json(base + path); slow = 0; return all; } catch (e) {
+        if (e.name === 'TimeoutError' && ++slow > 1) base = 'veri/';
+        if (e.message === '404' || !navigator.onLine) break;
+      }
     }
-  }
-  return json('veri/' + path);
+    return old();
+  };
+  return base === 'veri/' ? newer() : Promise.any([newer(), sleep(5000).then(old)]);
 }
 async function wordIndex(shape) { index ??= list('kelimeler.json').catch(() => { index = null; return {}; }); return (await index)?.[shape] ?? {}; }
 
 /** Konu olmayan aramalar: kelimelerin en çok geçtiği konulara bakılıp adı tutan resimler seçilir. */
-async function byWords(shape, term, some = 6) {
+async function byWords(shape, term, some = 6) { return (await Promise.all((await topicsOf(shape, term, some)).map((t) => topicFile(shape, t)))).flat(); }
+/** Bu kelimelerin resim adlarında en çok geçtiği konular */
+async function topicsOf(shape, term, some) {
   const words = [...new Set(term.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1).map(single))];
   if (!words.length) return [];
   const all = await wordIndex(shape), votes = new Map();
@@ -107,8 +121,18 @@ async function byWords(shape, term, some = 6) {
     if (at > 0) vote(at, 3);
     (Object.hasOwn(all, w) ? all[w] : []).forEach((i, k) => vote(i, 2 / (k + 1)));
   }
-  const best = [...votes].sort((a, b) => b[1] - a[1]).slice(0, some).map(([i]) => konular[i]?.[0]);
-  return (await Promise.all(best.filter((x) => x !== undefined).map((t) => topicFile(shape, t)))).flat();
+  return [...votes].sort((a, b) => b[1] - a[1]).slice(0, some).map(([i]) => konular[i]?.[0]).filter((x) => x !== undefined);
+}
+
+/**
+ * Konunun yakınları: kendi resimlerinin adlarında en çok geçen öteki konular ("doğa" → dağ, göl, orman; "araba" → bmw, ferrari).
+ * [least]: adların en az bu kadarında geçmeli
+ */
+async function nearby(shape, topic, least) {
+  const all = await topicFile(shape, topic), count = new Map(), own = new Set(topic.split(' ').map(single)), vague = new Set([...Object.values(ENGLISH), ...VAGUE]);
+  for (const o of all) for (const w of new Set(keywords(o.n).map(single))) if (!own.has(w) && !vague.has(w)) count.set(w, (count.get(w) ?? 0) + 1);
+  return [...count].filter(([, n]) => n >= Math.max(3, all.length * least)).sort((a, b) => b[1] - a[1])
+    .map(([w]) => konular.find(([en]) => en && single(en) === w)?.[0]).filter(Boolean).slice(0, 30);
 }
 
 /** Türk siteleri arşivi (arsiv.mjs): konusu ya da resim adları aramaya uyan kutular; en çok uyan önde. */
@@ -168,20 +192,28 @@ async function paint(raw, o) {
     raw.c = colors(pen.getImageData(0, 0, SIDE, SIDE).data) || '-';
   } catch { raw.c = '-'; }
 }
+/** Konu adı da olsa resmin ne olduğunu anlatmayan kelimeler */
+const VAGUE = '4k 8k 3d hd iphone android phone mobile desktop laptop art light dark beautiful cool cute colorful aesthetic big live background'.split(' ');
 /** Renge göre ararken bakılacak İngilizce kelime */
 const ENGLISH = { k: 'black', w: 'white', g: 'grey', r: 'red', o: 'orange', y: 'yellow', e: 'green', t: 'teal', b: 'blue', p: 'purple', m: 'pink', n: 'brown' };
+/** konular.json'ın başındaki manzara, hayvan, renk gibi genel konular */
+const SCENES = 80;
 /** Dik ekranda bundan az resim çıkan aramaya yatay resimlerin ortasından kesilenler eklenir. */
 const FEW = 30;
+/** Aynı anda yürüyen en çok iş */
+const WIDTH = 4;
 const LAND = new Target(3840, 2160, [1900, 1600], [1.3, 2.4]);
 /** Bir aramada en çok bu kadar resmin rengi tarayıcıda ölçülür. */
 const MEASURED = 160;
 const LANGS = ['', 'de', 'es', 'fr', 'pl'];
 async function words(lang, q) {
   if (lang === 'tr') return konular.find(([en]) => en === q)?.[1] ?? q;
-  table ??= fetch('diller.txt').then((r) => r.text()).then((s) => s.split('\n').map((l) => l.split('|')));
+  table ??= fetch('diller.txt', { signal: AbortSignal.timeout(12000) }).then((r) => r.text()).then((s) => s.split('\n').map((l) => l.split('|')));
+  table.catch(() => { table = null; });
   const rows = await table, col = LANGS.indexOf(lang), of = (w) => (rows.find((r) => r[0] === w) ?? rows.find((r) => r[0] === w.replace(/s$/, '')))?.[col];
   return of(q) ?? q.split(' ').map((w) => of(w) ?? w).join(' ');
 }
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const late = (ms) => new Promise((_, no) => setTimeout(() => no(new Error('geç')), ms));
 const live = reader({ text, measure, words, details: 8 });
 const tired = new Map();
@@ -192,9 +224,24 @@ const readable = () => Object.keys(sites).filter((id) => sites[id].canli && (tir
 
 // ── Akış ──
 
-const day = Math.floor(Date.now() / 864e5);
-const luck = (s) => { let h = day; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193); return (h >>> 0) / 4294967296; };
-/** Her ekranda en çok ve en iyi resmi verenler biraz önde başlar, gerisi her gün başka sırada. */
+/** Her girişte başka bir sıra */
+const visit = Math.floor(Math.random() * 2 ** 31);
+const luck = (s) => { let h = visit; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193); return (h >>> 0) / 4294967296; };
+const mixed = (list) => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [a[i], a[k]] = [a[k], a[i]]; } return a; };
+
+/** Ana ekranda ve kategorilerde gösterilmiş resimler (adreslerinin kısa özeti); bir sonraki girişte yenileri önce gelsin. */
+const SEEN = 3000;
+const mark = (raw) => { let h = 7; for (const c of raw.f) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193); return (h >>> 0).toString(36); };
+const seen = new Set(keep.get('gorulen', []));
+let saving = 0;
+export function see(walls) {
+  for (const o of walls) { const k = mark(o.raw ?? o); seen.delete(k); seen.add(k); }
+  for (const k of seen) { if (seen.size <= SEEN) break; seen.delete(k); }
+  clearTimeout(saving);
+  saving = setTimeout(() => keep.set('gorulen', [...seen]), 400);
+}
+
+/** Her ekranda en çok ve en iyi resmi verenler biraz önde başlar, gerisi her girişte başka sırada. */
 export const FIRST = {
   y: new Set('WALLHAVEN CRAFT FOURK HDQ WIDE SPIC HUB BESTHQ SETW GROUND PEAPIX SPOTLIGHT DOG ALCHEMY'.split(' ')),
   d: new Set('FOURK CRAFT SPSTUDIO SPIC CAT ALCHEMY HUB MORDEO WPCOM HDQ GAP ONE4 PEACE'.split(' ')),
@@ -223,11 +270,11 @@ export const id = (o) => (o.raw ?? o).f || o.p;
 
 /** Bir aramanın (veya kategorinin) sonuçları. [term]: İngilizcesi biliniyorsa; '' öne çıkanlar */
 export class Feed {
-  constructor(label, term) { Object.assign(this, { label, term, walls: [], done: false, busy: null, widened: false }); }
+  constructor(label, term) { Object.assign(this, { label, term, walls: [], done: false, busy: null, paused: false, widened: false }); }
 
-  /** [t]: ekran, [near]: yakın oranlar da olsun mu, [site]: yalnız bir site, [color]: yalnız bir renk (renk.js'deki harf) */
-  begin(t, near, site, color = '') {
-    return Object.assign(this, { t, near, site, color, blank: [], measured: 0, shape: t.wide ? 'y' : 'd', cut: false, queue: [], spare: [], ids: new Set(), sure: new Set(), names: new Map(), steps: null, asked: new Set() });
+  /** [t]: ekran, [near]: yakın oranlar da olsun mu, [site]: yalnız bir site, [color]: yalnız bir renk (renk.js'deki harf), [mix]: kategori; her girişte başka resimlerle başlar */
+  begin(t, near, site, color = '', mix = false) {
+    return Object.assign(this, { mix, t, near, site, color, blank: [], measured: 0, shape: t.wide ? 'y' : 'd', cut: false, queue: [], spare: [], ids: new Set(), sure: new Set(), names: new Map(), steps: null, asked: new Set() });
   }
 
   /** Aynı resim iki sitede de varsa (adı aynıysa) bir kez gösterilir. */
@@ -243,7 +290,7 @@ export class Feed {
   take(found) {
     const { t, term, site, color } = this, groups = [[], [], []];
     const names = [term, ...(this.also ?? [])], fits = (o) => names.some((q) => matches(o.n, q)) || this.sure.has(o.f) || (isTurk(o.s) && this.own.some((q) => says(o.n, q)));
-    for (const raw of found) {
+    for (const raw of this.mix ? mixed(found) : found) {
       if (!from(site, raw.s)) continue;
       const o = expand(raw, t);
       if (!o?.w || !t.sharp(o.w, o.h) || !t.near(o.w, o.h) || this.ids.has(o.f) || unsafe(o.n)) continue;
@@ -255,8 +302,37 @@ export class Feed {
       groups[!t.wide && !site && sites[o.s].bulanik ? 2 : !term || fits(o) ? 0 : keywords(o.n).length ? 2 : 1].push(o);
     }
     // Her sitenin ekrana tam oturan resimleri, kenarından kesileceklerden önce gelir.
-    const exact = (o) => +t.same(o.w, o.h), strong = (o) => (color ? (o.raw ?? o).c.indexOf(color) : 0);
-    for (const g of groups) for (const o of shuffle(g.sort((a, b) => exact(b) - exact(a) || strong(a) - strong(b)), this.shape)) (this.near || exact(o) ? this.queue : this.spare).push(o);
+    const old = new Set(this.mix ? groups.flat().filter((o) => seen.has(mark(o.raw ?? o))) : []);
+    const exact = (o) => +t.same(o.w, o.h) - 2 * old.has(o), strong = (o) => (color ? (o.raw ?? o).c.indexOf(color) : 0);
+    for (const g of groups) for (const o of shuffle(g.sort((a, b) => exact(b) - exact(a) || strong(a) - strong(b)), this.shape)) (this.near || t.same(o.w, o.h) ? this.queue : this.spare).push(o);
+  }
+
+  /**
+   * Ana ekran: her girişte rastgele konulardan birer avuç resim. Bir konudan en çok [some], aynı siteden en çok iki
+   * resim alınır; daha önce görülenler atlanır.
+   */
+  async handful(topics, some) {
+    const { t, shape } = this, out = [];
+    const lists = await Promise.all(topics.map((x) => topicFile(shape, x)));
+    // İnternet yoksa sıradaki yüzlerce konu tek tek denenmesin.
+    if (!navigator.onLine && !lists.some((x) => x.length)) this.steps?.splice(0);
+    lists.forEach((all, i) => {
+      const count = new Map(), good = [], rest = [];
+      for (const raw of mixed(all)) {
+        const o = expand(raw, t);
+        if (!o?.w || !t.sharp(o.w, o.h) || !t.near(o.w, o.h) || this.ids.has(o.f) || seen.has(mark(raw)) || (topics[i] && !matches(raw.n, topics[i]))) continue;
+        (t.same(o.w, o.h) ? good : rest).push(raw);
+      }
+      let got = 0;
+      for (const raw of this.near ? mixed([...good, ...rest]) : good) {
+        const n = count.get(raw.s) ?? 0;
+        if (n > 1 || got >= some) continue;
+        count.set(raw.s, n + 1);
+        out.push(raw);
+        got++;
+      }
+    });
+    return out;
   }
 
   /** Rengi bilinmeyenlerden bir bölümünü arkada ölçer, tutanları listeye alır; öteki listeler beklemez. */
@@ -293,6 +369,17 @@ export class Feed {
     this.also = topic?.[2] ?? [];
     // Türk sitelerinde hem yazılan kelimeyle hem Türkçesi ve İngilizcesiyle aranır.
     this.own = term ? [...new Set([this.label, topic?.[1], term, ...this.also].filter(Boolean).map((x) => slug(x).replaceAll('-', ' ')))].slice(0, 6) : [];
+    if (term === '' && !site && !color) {
+      // Bir bölümü öne çıkanlardan, gerisi her girişte başka konulardan; aşağı indikçe yeni konular gelir.
+      const names = konular.map((k) => k[0]), scenes = mixed(names.slice(1, SCENES)), others = mixed(names.slice(SCENES));
+      const next = (n) => [...scenes.splice(0, n), ...others.splice(0, n)];
+      steps.push(async () => this.take(await this.handful(['', ...next(3)], 10)));
+      while (scenes.length || others.length) { const some = next(2); steps.push(async () => this.take(await this.handful(some, 10))); }
+    }
+    if (sites[site]?.depo) steps.push(async () => {
+      const names = [term, ...this.also, ...(isTurk(site) ? this.own : [])];
+      this.take((await depot(shape, site)).filter((o) => !term || names.some((q) => matches(o.n, q))));
+    });
     if (topic || term) steps.push(async () => {
       const [own, all] = await Promise.all([term ? turkish(shape, this.own, this.sure) : [], topic ? topicFile(shape, topic[0]) : []]);
       this.take([...own, ...all]);
@@ -305,15 +392,28 @@ export class Feed {
       // Hiçbiri tam tutmuyorsa en az bir kelimesi tutanlar
       if (!topic && !this.ids.size && words.length > 1) this.take(more.filter((o) => words.some((w) => matches(o.n, w))));
     });
+    // Aşağı indikçe: adında aranan kelime geçen resimler başka konuların listelerinden de toplanır.
+    if (term && !sites[site]?.depo) steps.push(async () => {
+      const rest = (await topicsOf(shape, term, 60)).slice(6);
+      while (rest.length) { const some = rest.splice(-4); this.steps.unshift(async () => this.take((await Promise.all(some.map((t) => topicFile(shape, t)))).flat().filter((o) => matches(o.n, term)))); }
+    });
+    // Konunun kendisi bitince yakın konularla sürer; yazılan aramalarda yalnız çok yakınlarıyla ve canlı sitelerden sonra.
+    const onward = async () => {
+      const more = await nearby(shape, topic[0], this.mix ? 0.01 : 0.06);
+      this.steps.unshift(...more.map((t) => async () => this.take(await topicFile(shape, t))));
+    }, wide = term && topic && !sites[site]?.depo;
+    if (wide && this.mix) steps.push(onward);
     const few = () => !this.t.wide && !this.cut && this.walls.length + this.queue.length + this.spare.length < FEW;
-    if (term) steps.push(async () => { if (few()) await this.cutOut(); });
+    if (term) steps.push(Object.assign(async () => { if (few()) await this.cutOut(); }, { sirali: true }));
     // Tek site ya da tek renk gezilirken öteki konulardaki resimler de gelir.
-    if (site && (site === TURK || sites[site]?.arsiv) && !term) {
+    if (site === TURK && !term) for (const s of mixed(Object.keys(sites).filter((x) => sites[x].depo && isTurk(x)))) steps.push(async () => this.take(await depot(shape, s)));
+    if (sites[site]?.depo) { /* hepsi yukarıda eklendi */ } else if (site && (site === TURK || sites[site]?.arsiv) && !term) {
       const all = ((await boxNames(shape)) ?? []).filter((n) => site === TURK || (sites[site].arsiv.tur ? n.startsWith(site.toLowerCase() + '-') : true));
       for (const n of all.sort((a, b) => luck(a) - luck(b)).slice(0, 400)) steps.push(async () => this.take(await box(shape, n)));
-    } else if ((site || color) && !term) for (const [t] of konular.slice(1, 120)) steps.push(async () => this.take(await topicFile(shape, t)));
+    } else if ((site || color) && !term) for (const [t] of mixed(konular.slice(1, 120))) steps.push(async () => this.take(await topicFile(shape, t)));
     const open = readable().filter((s) => from(site, s)).map((s) => [s, 1]);
     while (open.length) steps.push(this.ask(open.splice(0, 11)));
+    if (wide && !this.mix) steps.push(onward);
     return steps;
   }
 
@@ -323,47 +423,72 @@ export class Feed {
     return !words.length || walls.some((o) => words.some((w) => matches(o.n, w))) ? walls : [];
   }
 
-  /** Canlı okunan birkaç siteye sıradaki sayfasını sorar. Hızlı yanıt verenin resimleri hemen gelir, yavaş olan ötekileri bekletmez. */
+  /** Canlı okunan birkaç siteye sıradaki sayfasını sorar. Hızlı yanıt verenin resimleri hemen gelir; iki sayfa üst üste yeni resim vermeyene bir daha sorulmaz. */
   ask(jobs) {
     return async (give) => {
-      const next = [], all = Promise.all(jobs.map(async ([s, page]) => {
+      const next = [];
+      await Promise.all(jobs.map(async ([s, page, empty = 0]) => {
         try {
-          const r = await Promise.race([live.search(s, liveRule(sites[s]), this.term, page, this.t), late(12000)]);
-          if (r.next) next.push([s, r.next]);
+          const r = await Promise.race([live.search(s, liveRule(sites[s]), this.term, page, this.t), late(12000)]), had = this.ids.size;
           this.take(this.trusted(r.walls.filter((o) => o.f)));
+          const none = this.ids.size > had ? 0 : empty + 1;
+          if (r.next && none < 2) next.push([s, r.next, none]);
           tired.delete(s);
           give();
         } catch { tired.set(s, (tired.get(s) ?? 0) + 1); }
-      })).then(() => { if (next.length) this.steps.push(this.ask(next)); this.asked.delete(all); });
-      this.asked.add(all);
-      await Promise.race([all, late(3000).catch(() => {})]);
+      }));
+      if (next.length) this.steps.push(this.ask(next));
     };
   }
 
-  /** Listeye [count] resim daha ekler; her yeni gelişte [show] çağrılır. */
+  /** Sıradaki işi başlatır. Ağ yavaşsa öteki işler onu beklemez, en çok [WIDTH] iş yan yana yürür. */
+  start(give, show) {
+    if (this.blank.length >= 16 || (this.blank.length && !this.steps.length)) this.measure();
+    if (!this.steps.length || this.asked.size >= WIDTH || (this.steps[0].sirali && this.asked.size)) return;
+    const job = this.steps.shift()(give).catch(() => {}).then(() => {
+      this.asked.delete(job);
+      give();
+      // Durduktan sonra son iş de bittiyse artık bekleyen bir şey yok.
+      if (this.paused && !this.busy && !this.asked.size && !this.steps.length && !this.queue.length && !this.blank.length) { this.paused = false; this.done = true; show(); }
+    });
+    this.asked.add(job);
+  }
+
+  /**
+   * Listeye [count] resim daha ekler; her yeni gelişte [show] çağrılır. Yeni resim gelmeden uzun süre beklenmez:
+   * önce yakın oranlılar gösterilir, o da yoksa durulur ([paused]); sonradan gelenler yine eklenir.
+   */
   more(count, show = () => {}) {
     return (this.busy ??= (async () => {
       const want = this.walls.length + count;
+      let grew = Date.now();
+      this.paused = false;
       const give = () => {
         const out = this.queue.splice(0, Math.max(0, want - this.walls.length));
-        if (out.length) { this.walls.push(...out); show(); }
+        if (!out.length) return;
+        this.walls.push(...out);
+        grew = Date.now();
+        this.paused = false;
+        if (this.mix) see(out);
+        show();
       };
+      const loosen = () => { this.widened ||= !this.near; this.queue.push(...this.spare.splice(0)); give(); };
       this.steps ??= await this.plan();
       give();
       while (this.walls.length < want && (this.steps.length || this.asked.size || this.blank.length)) {
-        if (this.blank.length >= 16 || (this.blank.length && !this.steps.length)) this.measure();
-        await (this.steps.length ? this.steps.shift()(give) : Promise.race(this.asked));
+        this.start(give, show);
+        await Promise.race([...this.asked, sleep(700)]);
         give();
+        const idle = Date.now() - grew;
+        if (this.spare.length && this.walls.length < want && idle > 2500) loosen();
+        else if (idle > (this.walls.length ? 8000 : 25000)) { this.paused = true; break; }
       }
       // Ekranla aynı oranda az resim çıktıysa yakın oranlılar da gösterilir.
-      if (this.walls.length < want && this.spare.length) {
-        this.widened ||= this.walls.length < 12;
-        this.queue.push(...this.spare.splice(0));
-        give();
-      }
-      if (this.walls.length < Math.min(want, FEW) && this.term && !this.t.wide && !this.cut) { await this.cutOut(); give(); }
+      if (this.walls.length < want && this.spare.length) loosen();
+      if (!this.paused && this.walls.length < Math.min(want, FEW) && this.term && !this.t.wide && !this.cut) { await this.cutOut(); give(); }
       this.done = !this.queue.length && !this.spare.length && !this.steps.length && !this.asked.size && !this.blank.length;
-    })().finally(() => { this.busy = null; show(); }));
+      this.paused &&= !this.done;
+    })().catch(() => { this.paused = true; }).finally(() => { this.busy = null; show(); }));
   }
 }
 

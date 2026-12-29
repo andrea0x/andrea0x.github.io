@@ -62,7 +62,7 @@ export function chooseColor() {
 }
 
 export function chooseSite() {
-  const list = h('div.ic'), input = h('input', { type: 'search', placeholder: 'Site ara', 'aria-label': 'Site ara', autocomplete: 'off', oninput: () => fill() });
+  const list = h('div.ic.siteler'), input = h('input', { type: 'search', placeholder: 'Site ara', 'aria-label': 'Site ara', autocomplete: 'off', oninput: () => fill() });
   const pick = (id) => { S.site = id; back(); restart(); };
   const row = (id, name, note) => h('button.satir', { 'aria-pressed': S.site === id, onclick: () => pick(id) }, h('div', null, name, h('small', null, note)), S.site === id && icon('tamam'));
   const fill = () => {
